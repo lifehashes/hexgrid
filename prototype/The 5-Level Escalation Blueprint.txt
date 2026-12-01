@@ -1,0 +1,32 @@
+The 5-Level Escalation Blueprint
+5 short videos explaining the Hexgrid / Daily Conway Glyph Challenge in increasing depths
+
+Level 1: The Casual (30 Seconds — Pure Hook & Loop)
+
+Core Pitch: "A new 48×30 world every 24 hours. Every minute of the UTC day unlocks a specific hex. Claim territory, connect routes, and outmaneuver the opposing faction before midnight resets the board."
+
+Visuals: Fast cuts of the glowing hex grid, the golden pulse hopping from tile to tile as the UTC clock ticks, and a quick double-click territory claim. Zero jargon—don't even mention SHA-256 or NIST yet.
+
+Level 2: The Tactician (60–90 Seconds — Space, Time & Aeons)
+
+Core Pitch: Introduce the temporal pacing and spatial board state. Explain how the 1,440 minutes of the day are partitioned into 6 Aeons and 18 Ages that compress from relaxed 2-hour opening watches down to frantic 30-minute endgame sprints, alongside terrain types, resource tiers, and Spheres of Influence.
+
+Visuals: Panning across resource overlays, showing the EON & AGES panel ticking down during Aeon IV/VI, and triggering a Route Scan to illustrate connected supply lines.
+
+Level 3: The Prospector (2–3 Minutes — Mining Glyphs & Contention)
+
+Core Pitch: Pull back the curtain on how you actually win contested tiles. Introduce client-side Conway's Game of Life mining, the S.G.P.I. scoring metric, and the 2×5 candidate pool where stronger patterns supplant weaker ones, plus the UTC date-string matching bonus for the Contention bidding window.
+
+Visuals: Zoom in on the live hashminer filling the 2×5 pool, hover over a candidate to highlight the gold date-string match in the tooltip, and show the 60-second submission cadence.
+
+Level 4: The Economist (3–4 Minutes — Markets, Politics & Mega-Projects)
+
+Core Pitch: Cover the macro-layer that gives individual hexes long-term strategic weight: neutral market order books, border tariffs, faction structures/decrees (POL), and pooling resources into Alliance Mega-Projects (PRJ) before the daily reset.
+
+Visuals: Cycling through the POL, MKT, and PRJ HUD overlays while showing a contested border shifting between Red and Cyan.
+
+Level 5: The Engineer (5–8 Minutes — Determinism, Entropy & Cryptography)
+
+Core Pitch: Full architectural transparency. Walk through how the first NIST Randomness Beacon v2 pulse after 00:00:00 UTC acts as an ungameable cryptographic salt, feeding FNV-1a 32-bit seeds (terrain_seed, resources_seed, factions_seed) and a deterministic Fisher-Yates shuffle so all 1,440 minute-to-hex mappings are verifiable, reproducible, and free of any central RNG manipulation.
+
+Visuals: Open the SED telemetry overlay side-by-side with the NIST beacon JSON payload, show the hxgrd_seeds database row, and animate the Fisher-Yates shuffle mapping time indices to grid coordinates.

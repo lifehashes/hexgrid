@@ -1,0 +1,248 @@
+11:59 19.11.2026
+DAILY CONWAY GLYPH CHALLENGE: HEXGRID
+
+:: CORE FUNCTIONS ::
+
+■ DAILY SEEDS (BACKEND)
+
+	Look up table DAILY_SEEDS to determine whether an entry for the current date is present.
+
+	If no, add an entry with the current date YYYY-MM-DD, determine the earliest NIST Pulse ID for this date
+	and fetch its randomness payload (salt). Calculate the daily bigint seeds from the salt via FNV-1a 32-bit compression.
+
+■ REFRESH (BACKEND, EVERY 30s)
+
+	...
+
+:: DATA STRUCTURE ::
+
+■ BACKEND: LOOKUP_FACTIONS
+
+	faction		structure	flavor		designation
+
+	RED		Empire		strong		Autocracy
+	RED		Empire		weak		Combine
+
+	RED		Republic	strong		Hegemony
+	RED		Republic	weak		Commonwealth
+
+	CYAN		Federation	strong		Union
+	CYAN		Federation	weak		League
+
+	CYAN		Coalition	strong		Confederation
+	CYAN		Coalition	weak		Syndicate
+
+■ BACKEND: LOOKUP_AEONS
+
+	aeon	age	start_time	duration	end_time
+	I	1	00:00		02:00		01:59
+	I	2	02:00		02:00		03:59
+	I	3	04:00		02:00		05:59
+	II	1	06:00		02:00		07:59
+	II	2	08:00		02:00		09:59
+	II	3	10:00		02:00		11:59
+	III	1	12:00		02:00		13:59
+	III	2	14:00		02:00		15:59
+	IV	1	16:00		01:00		16:59
+	IV	2	17:00		01:00		17:59
+	IV	3	18:00		01:00		18:59
+	IV	4	19:00		01:00		19:59
+	V	1	20:00		01:00		20:59
+	V	2	21:00		01:00		21:59
+	VI	1	22:00		00:30		22:29
+	VI	2	22:30		00:30		22:59
+	VI	3	23:00		00:30		23:29
+	VI	4	23:30		00:30		23:59
+
+■ BACKEND: LOOKUP_RESOURCES
+└ When do resources become accessible (aeon/age)?
+
+	family		tier	resource	aeon	age
+
+	ENERGY		1	HYDROCARBONS	I	1
+	ENERGY		2	ISOTOPES	II	1
+	ENERGY		3	CLATHRATES	III	1
+	METAL		1	COBALT		I	1
+	METAL		2	TITANIUM	II	1
+	METAL		3	IRIDIUM		III	1
+	COMPOSITE	1	SILICATES	I	1
+	COMPOSITE	2	POLYMERS	III	2
+	COMPOSITE	3	FERRITES	IV	1
+	EXOTIC		1	ANTIMATTER	IV	3
+	EXOTIC		2	TACHYONS	V	1
+	EXOTIC		3	OMEGA		VI	1
+
+■ BACKEND: LOOKUP_TERRAIN_TEXTURE 
+└ When does a terrain become accessible (aeon/age)?
+
+	terrain		aeon	age	texture
+
+	OPEN		I	1	none
+	ROUGH		III	1	diagonal lines (thin)
+	DENSE		IV	1	diagonal lines (dense)
+	INACCESSIBLE	V	2	crossed lines
+
+■ BACKEND: LOOKUP_INFLUENCE_TIER
+└ How big is the "distance of influence" of a particular Nexus, depending on its cumulative alive cells count (CACs)?
+
+	CAC		dist
+
+	0		1
+	1000		2
+	8000		3
+
+■ FRONTEND: LOOKUP_TERRAIN_HUE
+
+	terrain		hue
+	???	
+
+	Correlates the easy of extraction of a resource (independent from the volume of deposit), i.e. how much of 
+	a resource in place can be extracted per minute.
+
+■ FRONTEND: LOOKUP_RESOURCES_FAMILY_COLOR
+
+	family		color		
+
+	ENERGY		#eab308
+	METAL		#94a3b8
+	COMPOSITE	#22c55e	
+	EXOTIC		#c084fc
+
+■ FRONTEND: LOOKUP_RESOURCES_TIER_GLYPH
+
+	tier		glyph		
+
+	1		tri
+	2		quad
+	3		cross
+
+■ BACKEND: DAILY_SEEDS
+
+	date		YYYY-MM-DD
+
+	:: auditable public randomness provided by N.I.S.T. (retrieved daily at 00:00 UTC)
+	nist_pulse_id
+	salt_value (random payload of the NIST pulse)
+
+	:: seeds will be the salt_value compressed by FNV-1a 32-bit into bigints
+	grid_seed (allocates 48x30 hexagon grid to 1,440 minutes)
+	terrain_seed (assigns open, rough, dense, inaccessible and the four shades)
+	resources_seed
+	factions_seed	
+
+■ BACKEND: DAILY_GLYPHS
+
+	_ FROM FRONTEND
+
+	[PK] id
+	owner	
+	submitted_at
+	origin_binary
+
+	_ BACKEND VALIDATION
+
+	origin_hash (SHA256 hash value of the origin_binary + daily salt_value)
+	suite
+	generations
+	peak
+	hash_index
+
+■ BACKEND: GLYPH_EVOLUTIONS (game world)
+
+	glyph_id (from DAILY_GLYPHS:[PK] id)
+
+
+
+:: GAME MECHANICS
+
+FACTIONS
+
+	■ RED
+	└ Centralized (strong/weak): Extractive resource pooling (>= 65%)
+
+		strong: trading with neutrals only with permission (risk severe penalties)
+		weak: trading with neutrals permitted but heavily taxed (risk penalties)
+		
+		Leaving the alliance to become neutral is heavily penalized
+
+		■ Empire: Highest-ranked player makes alliance-level decisions
+
+			Autocracy (strong)
+			Combine (weak)
+
+		■ Republic: Voting power proportional to rank
+
+			Hegemony (strong)
+			Commonwealth (weak)
+
+	■ CYAN
+	└ Decentralized (strong/weak): Contributive resource pooling (>= 25%)
+
+		strong: trading with neutrals permitted but taxed (risk penalties)
+		weak: no restrictions on trade with neutrals
+		
+		Leaving the alliance to become neutral is taxed
+
+		■ Federation: Every player has one vote, majority rule
+
+			Union (strong)
+			League (weak)
+
+		■ Coalition: Every player has one vote, only unanomous votes carry
+
+			Confederation (strong)
+			Syndicate (weak)
+
+
+CORE MECHANICS: CONWAY GLYPH
+
+A Conway Glyph is a dynamic matrix of cells with two possible states each ("alive" or "dead") that evolves according to Conway's Game of Life ruleset B3/S23 on the 16x16 torus. A Conway Glyph's evolution is halted once a previously held configuration is achieved.
+
+CORE MECHANICS: THE GRID OF HEXAGONS
+
+The gameworld is comprised of a total of 1,440 hexagons (representing the minutes of a 24h day) set up in random order on a grid of 48x30 cells. Hexagons have associated terrain and resource values and need to be within the influence of a player to be exploited.
+
+CORE MECHANICS: NEXUS
+
+Nexuses are the central structures on the shared grid of hexagons as they effect the influence over areas and their respective resources (think of a Nexus as a city founded on a hexagon that houses population and contains infrastructure as well as industrial, commercial, and cultural structures that exert influence).
+
+The Conway Glyph that won the bid and founds the Nexus of a hexagon represents that Nexus' temporal evolution, specifically the "lifespan" (generational count before the Glyph reaches its halting configuration). Every minute, the Glyph is evolved one step. The number of alive cells in each generation represents the "income" that the Nexus produces which can be allocated to various goals, both on the individual and alliance level.
+
+CORE MECHANICS: NEXUS POINTS
+
+Nexus points (number of alive cells per generations) are allocated to either influence or income. Influence is a cumulative measure for each Nexus - if a Nexus' influence exceeds certain thresholds, its radius of influence widens (from 1 to 2 and eventually 3). Income is the currency of the game and is directly credited to the player at the start of each minute. It is the income of each player that is taxed by the player's faction (if applicable) according to the specific type alliance - neutral players keep all their income.
+
+CORE MECHANICS: ALLIANCE WIN CONDITION
+
+Both competing alliances (factions) are measured according to the same metric, a single dimension point metric. The score of an alliance is determined as the sum total of all hexagons under the alliance's influence plus the sum total of the alliance's credits (credits held by the faction's member players are not counted towards the alliance score but rather towards the individual player's score - a separate metric).
+
+Civilizational achievements and prestige projects further contribute to the alliance score.
+
+CORE MECHANIC: PLAYER WIN CONDITION
+
+Separate from the faction score and win conditions is the individual player rankings. Note that neutral players only compete in this category and do not share in a faction win.
+
+CORE MECHANICS: CONTENTION
+
+"Contention" (or "Bidding") is the core game mechanic of this game - it means that players submit Conway Glyphs to compete for being awarded the hexagon that represents the current minute. Only Conway Glyphs whose origin hash (SHA256 value of the origin binary plus the daily salt) contains today's date in the format MMDD (YYMMDD or YYYYMMDD) become elligible to be submitted for contending the current minute's hexagon (a "proof of work" mechanic).
+
+Contending Glyphs are submitted anonymously and evaluated by the backend. The Glyph with the highest rank according to the S.G.P.I. metric is awarded the hexagon and instantiates a "Nexus" for the player and their associated alliance. Glyphs that fail to secure the bid are discarded and represent wasted computational efforts on the part of the submitting player.
+
+The player has a "reservoir" or deck of up to 10 Glyphs on the client side (higher ranked Glyphs replace lower ranked ones if the reservoir limit is reached) and can elect to submit any of the Glyphs in the deck for contending the current hexagon. 
+
+CORE MECHANICS: CURRENT HEXAGON NOT ELLIGIBLE
+
+The current minute's hexagon may not be available for allocation (either because the terrain is inaccessible during the current aeon and age or because the current hexagon is already within the sphere of influence of a nexus), in which case an elligible hexagon representing a past minute that has not been claimed yet (if it exists) is put up for bidding.
+
+CORE MECHANICS: PLAYER ELECTS NOT TO BID
+
+A hexagon may not be strategically attractive to a player, so submission of a Glyph is not mandatory. It is therefore conceivable that a player may elect to forgo submitting a Glyph from their reservoir or choose to submit a lower-ranked Glyph to save high-ranking Glyphs for contending hexagons of greater strategic importance.
+
+However, submissions of Glyphs is throttled to once per current 60s interval per player.
+
+CORE MECHANICS: TRADE (RESOURCES)
+
+CORE MECHANICS: TRADE (GLYPHS)
+
+	
+	
