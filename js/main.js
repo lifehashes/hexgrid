@@ -67,6 +67,36 @@ function getFactionClaimStyle(faction, isDirect) {
   };
 }
 
+const AEON_ROMAN_TO_NUM = {
+  I: 1,
+  II: 2,
+  III: 3,
+  IV: 4,
+  V: 5,
+  VI: 6
+};
+
+// Matches HXGRD_LOOKUP_TERRAIN_UNLOCK: OPEN=I.1, ROUGH=III.1, DENSE=IV.1, INACCESSIBLE=V.2
+const TERRAIN_UNLOCK_MIN = {
+  0: { aeonNum: 1, age: 1 }, // OPEN
+  1: { aeonNum: 3, age: 1 }, // ROUGH
+  2: { aeonNum: 4, age: 1 }, // DENSE
+  3: { aeonNum: 5, age: 2 }  // INACCESSIBLE
+};
+
+function isCurrentHexTerrainUnlocked(terrainType, activeAeon) {
+  const req = TERRAIN_UNLOCK_MIN[Number(terrainType) || 0] || TERRAIN_UNLOCK_MIN[0];
+  const curAeonNum = Number(
+    activeAeon?.aeon_num ?? AEON_ROMAN_TO_NUM[String(activeAeon?.aeon_roman || 'I').toUpperCase()] ?? 1
+  );
+  const curAge = Number(activeAeon?.age ?? 1);
+
+  if (curAeonNum !== req.aeonNum) {
+    return curAeonNum > req.aeonNum;
+  }
+  return curAge >= req.age;
+}
+
 const world = createWorldState();
 world.activeUtcDate = getCurrentUtcDateString();
 world.lastResolutionResult = null;
@@ -613,11 +643,19 @@ function render() {
     ctx.restore();
   }
 
+  const currentTargetGridIdx = inverseRandomMapping[currentTimeIndex];
   const currentCoord = getHexCoord(currentTimeIndex);
   if (currentCoord) {
+    const currentTerrain = (currentTargetGridIdx !== undefined && currentTargetGridIdx >= 0)
+      ? (terrainMap[currentTargetGridIdx] ?? 0)
+      : 0;
+    const isUnlocked = isCurrentHexTerrainUnlocked(currentTerrain, eonController.state.active);
+
     ctx.save();
     ctx.translate(currentCoord.cx, currentCoord.cy);
     ctx.scale(hexRadius, hexRadius);
+
+    // Keep the gold rotating/marching current-minute marker
     ctx.fillStyle = 'rgba(234, 179, 8, 0.22)';
     ctx.fill(unitHexPath);
 
@@ -628,6 +666,21 @@ function render() {
     ctx.setLineDash([dashLen, gapLen]);
     ctx.lineDashOffset = -(nowTime * 0.008);
     ctx.stroke(unitHexPath);
+
+    // Overlay a bold gold X when the current hex's terrain is locked in this Aeon/Age
+    if (!isUnlocked) {
+      ctx.setLineDash([]);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(2.6 / (hexRadius * zoom), 0.14);
+      ctx.strokeStyle = '#eab308';
+      ctx.beginPath();
+      ctx.moveTo(-0.26, -0.26);
+      ctx.lineTo(0.26, 0.26);
+      ctx.moveTo(0.26, -0.26);
+      ctx.lineTo(-0.26, 0.26);
+      ctx.stroke();
+    }
+
     ctx.restore();
   }
 
