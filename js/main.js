@@ -26,6 +26,8 @@ const canvas = document.getElementById('hexCanvas');
 const ctx = canvas.getContext('2d', { alpha: false });
 const btnReset = document.getElementById('btn-reset');
 const btnRouteScan = document.getElementById('btn-route-scan');
+const scoreRedEl = document.getElementById('score-red-value');
+const scoreCyanEl = document.getElementById('score-cyan-value');
 
 const TONES = ['#0c131a', '#0e1720', '#101b26', '#0b1118', '#0f1923'];
 const { terrainPatterns, resourcePatterns } = createWorldCanvasPatterns(ctx);
@@ -103,6 +105,29 @@ world.lastResolutionResult = null;
 world.latestResolvedMinute = null;
 world.directClaimSet = new Set();
 
+function updateFactionScoreTally() {
+  let redScore = 0;
+  let cyanScore = 0;
+
+  for (const [hexIdx, faction] of world.factionMap.entries()) {
+    const pts = world.directClaimSet.has(hexIdx) ? 5 : 1;
+    if (faction === 'red') {
+      redScore += pts;
+    } else if (faction === 'cyan') {
+      cyanScore += pts;
+    }
+  }
+
+  world.factionScores = { red: redScore, cyan: cyanScore };
+
+  if (scoreRedEl) {
+    scoreRedEl.textContent = redScore.toLocaleString('en-US');
+  }
+  if (scoreCyanEl) {
+    scoreCyanEl.textContent = cyanScore.toLocaleString('en-US');
+  }
+}
+
 const camera = {
   camX: 0,
   camY: 0,
@@ -173,6 +198,7 @@ function applyClaimedHexesToWorld(claimedHexes) {
     }
   }
 
+  updateFactionScoreTally();
   pointer.hoveredHex = screenToHex(world, camera, pointer.mouseScreenX, pointer.mouseScreenY);
   ui.updateTooltip();
 }
@@ -214,6 +240,7 @@ async function syncHexStateFromBackend(utcDateStr) {
       world.latestResolvedMinute = data.latest_resolved_minute;
     }
 
+    updateFactionScoreTally();
     pointer.hoveredHex = screenToHex(world, camera, pointer.mouseScreenX, pointer.mouseScreenY);
     ui.updateTooltip();
 
@@ -357,6 +384,7 @@ async function applyDailySeedForUtcDate(utcDateStr) {
   world.factionMap.clear();
   world.directClaimSet.clear();
   populateWorldFromSeeds(world, record);
+  updateFactionScoreTally();
   await syncHexStateFromBackend(utcDateStr);
   await catchUpUnresolvedMinutes(utcDateStr, new Date());
   ui.updateFactionMatchupDisplay();
@@ -758,6 +786,7 @@ canvas.addEventListener('dblclick', (e) => {
     world.directClaimSet.add(gridIdx);
   }
 
+  updateFactionScoreTally();
   pointer.hoveredHex = screenToHex(world, camera, e.clientX, e.clientY);
   ui.updateTooltip();
 });
@@ -801,6 +830,7 @@ function initWorld() {
   const initialRecord = buildLocalFallbackSeedRecord(world.activeUtcDate);
   world.activeSeedState = initialRecord;
   populateWorldFromSeeds(world, initialRecord);
+  updateFactionScoreTally();
   ui.updateFactionMatchupDisplay();
   applyDailySeedForUtcDate(world.activeUtcDate);
   window.__HXGRD_WORLD__ = world;

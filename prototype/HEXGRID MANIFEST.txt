@@ -162,7 +162,7 @@ FACTIONS
 
 		strong: trading with neutrals only with permission (risk severe penalties)
 		weak: trading with neutrals permitted but heavily taxed (risk penalties)
-		
+		 
 		Leaving the alliance to become neutral is heavily penalized
 
 		■ Empire: Highest-ranked player makes alliance-level decisions
@@ -193,6 +193,45 @@ FACTIONS
 			Confederation (strong)
 			Syndicate (weak)
 
+
+:: FACTION LEVEL DECISIONS
+
+	■ Where is the Central Nexus ("Capital City")?
+	└ Default: First Nexus of a faction established is the Central Nexus
+
+	■ Do we allow members to attack Nexus of the opposite faction?
+
+	■ Whom do we expell from the faction?
+
+	■ Whom do we grant membership (if any)?
+
+	■ Set Taxes/Tribute/Penalties
+
+:: DEFAULT NEXUS NAMES PER FACTION
+
+	■ RED (Latin)
+	└ Aurelia, Cardo, Solarium, Arx, Terminus, Praetorium, Vexillum, Vesta, Regnum, Orbis,
+	  Palatine, Capitoline, Aventine, Caelian, Esquiline, Viminal, Quirinal, Janiculum,
+	  Pincian, Vatican
+
+	■ CYAN (Greek)
+	└ Agora, Harmonia, Synodos, Symmachia, Pharos, Koinon, Peripatos, Homonoia, Astrolabe, Delphi,
+	  Thebes, Sparta, Acropolis, Areopagus, Pnyx, Lycabettus, Philopappos, Nymphon, Kolonos Agoraios,
+	  Hymettus, Pentelicus, Parnes, Arcadia
+
+	■ NEUTRAL (Sanskrit)
+	└ Bindu, Madyha, Chakra, Sthiti, Meru, Samadhi, Kala, Shunya, Setu, Mandala, Rama, Sindhu,
+	  Ganga, Yamuna, Sarasvati, Narmada, Godavari, Kaveri, Prayaga, Kashi, Kailasa
+
+	■ SPECIAL NEUTRAL (Parthian/Palmyran/Medo-Persian)
+	└ Persepolis (Parsa), Ctesiphon, Palmyra (Tadmor), Ecbatana (Hangmatana), Susa (Shushan),
+	  Pasargadae, Hecatompylos, Nisa (Mithradatkirt), Hatra, Behistun (Bagastana), Emesa, Dura, Edessa,
+	  Carrhae, Zenobia, Arbela, Carthage, Sardis, Bactra, Thyatira, Laodicea, Pergamon, Smyrna,
+	  Sienna, Anakreon
+
+CORE MECHANICS: ATTACKING/CONQUERING
+
+Compress materials lists and tech trees into single numbers for attack and defense (like Risk) to make computation of battles easier. Higher tiers of materials and technology translate to higher numbers.
 
 CORE MECHANICS: CONWAY GLYPH
 
