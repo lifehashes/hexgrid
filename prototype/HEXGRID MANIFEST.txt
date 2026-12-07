@@ -193,6 +193,10 @@ FACTIONS
 			Confederation (strong)
 			Syndicate (weak)
 
+	■ NOT USED
+
+		Covenant, Concordat, Alliance
+
 
 :: FACTION LEVEL DECISIONS
 

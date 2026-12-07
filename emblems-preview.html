@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ChronoHex // Political Structure Logograms</title>
+  <style>
+    :root {
+      --bg: #070a0d;
+      --panel: #0c131a;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --red: #ef4444;
+      --red-glow: rgba(239, 68, 68, 0.35);
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 28px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    h1 {
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      color: var(--text);
+      margin: 0 0 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .faction-group {
+      margin-bottom: 28px;
+    }
+
+    .faction-heading {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .faction-heading.red { color: var(--red); }
+    .faction-heading.cyan { color: var(--cyan); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card.red { border-top: 2px solid var(--red); }
+    .card.cyan { border-top: 2px solid var(--cyan); }
+
+    .size-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 8px 0;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .card-desc {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    /* ============================================================
+       CHRONOHEX POLITICAL LOGOGRAM STYLES (DROP INTO styles.css)
+       ============================================================ */
+    .hx-emblem {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--emblem-size, 24px);
+      height: var(--emblem-size, 24px);
+      flex-shrink: 0;
+    }
+
+    .hx-emblem svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .hx-emblem--red {
+      color: #ef4444;
+      filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.35));
+    }
+
+    .hx-emblem--cyan {
+      color: #38bdf8;
+      filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.35));
+    }
+  </style>
+</head>
+<body>
+  <h1>HEXGRID // POLITICAL STRUCTURE LOGOGRAMS</h1>
+
+  <!-- ==================== RED FACTIONS ==================== -->
+  <div class="faction-group">
+    <div class="faction-heading red">RED // Hierarchical &amp; Extractive</div>
+    <div class="grid">
+
+      <!-- RED 1 -->
+      <div class="card red">
+        <div class="size-row">
+          <span class="hx-emblem hx-emblem--red" style="--emblem-size: 56px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <!-- Outer Octagonal Bastion -->
+              <polygon points="32,4 52,12 60,32 52,52 32,60 12,52 4,32 12,12" stroke="currentColor" stroke-width="2.5"/>
+              <!-- 4 Inward Bastion Wedges -->
+              <polygon points="32,12 37,22 27,22" fill="currentColor"/>
+              <polygon points="52,32 42,37 42,27" fill="currentColor"/>
+              <polygon points="32,52 27,42 37,42" fill="currentColor"/>
+              <polygon points="12,32 22,27 22,37" fill="currentColor"/>
+              <!-- Sovereign Core Diamond -->
+              <polygon points="32,24 40,32 32,40 24,32" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="hx-emblem hx-emblem--red" style="--emblem-size: 24px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <polygon points="32,4 52,12 60,32 52,52 32,60 12,52 4,32 12,12" stroke="currentColor" stroke-width="3.5"/>
+              <polygon points="32,12 37,22 27,22" fill="currentColor"/>
+              <polygon points="52,32 42,37 42,27" fill="currentColor"/>
+              <polygon points="32,52 27,42 37,42" fill="currentColor"/>
+              <polygon points="12,32 22,27 22,37" fill="currentColor"/>
+              <polygon points="32,24 40,32 32,40 24,32" fill="currentColor"/>
+            </svg>
+          </span>
+        </div>
+        <div class="card-title" style="color: var(--red);">Autocracy</div>
+        <div class="card-desc">Coercive Empire: Highest-ranked player decides, trading w/ neutrals only w/ permission</div>
+      </div>
+
+      <!-- RED 2 -->
+      <div class="card red">
+        <div class="size-row">
+          <span class="hx-emblem hx-emblem--red" style="--emblem-size: 56px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <!-- Outer Solar Ring -->
+              <circle cx="32" cy="32" r="26" stroke="currentColor" stroke-width="2.5"/>
+              <!-- 6 Imperial Rays -->
+              <line x1="32" y1="6" x2="32" y2="18" stroke="currentColor" stroke-width="3"/>
+              <line x1="54.5" y1="19" x2="44.1" y2="25" stroke="currentColor" stroke-width="3"/>
+              <line x1="54.5" y1="45" x2="44.1" y2="39" stroke="currentColor" stroke-width="3"/>
+              <line x1="32" y1="58" x2="32" y2="46" stroke="currentColor" stroke-width="3"/>
+              <line x1="9.5" y1="45" x2="19.9" y2="39" stroke="currentColor" stroke-width="3"/>
+              <line x1="9.5" y1="19" x2="19.9" y2="25" stroke="currentColor" stroke-width="3"/>
+              <!-- Hexagonal Hub -->
+              <polygon points="32,19 43.3,25.5 43.3,38.5 32,45 20.7,38.5 20.7,25.5" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2.5"/>
+              <circle cx="32" cy="32" r="4.5" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="hx-emblem hx-emblem--red" style="--emblem-size: 24px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="26" stroke="currentColor" stroke-width="3.5"/>
+              <line x1="32" y1="6" x2="32" y2="18" stroke="currentColor" stroke-width="4"/>
+              <line x1="54.5" y1="19" x2="44.1" y2="25" stroke="currentColor" stroke-width="4"/>
+              <line x1="54.5" y1="45" x2="44.1" y2="39" stroke="currentColor" stroke-width="4"/>
+              <line x1="32" y1="58" x2="32" y2="46" stroke="currentColor" stroke-width="4"/>
+              <line x1="9.5" y1="45" x2="19.9" y2="39" stroke="currentColor" stroke-width="4"/>
+              <line x1="9.5" y1="19" x2="19.9" y2="25" stroke="currentColor" stroke-width="4"/>
+              <polygon points="32,19 43.3,25.5 43.3,38.5 32,45 20.7,38.5 20.7,25.5" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="3"/>
+              <circle cx="32" cy="32" r="5" fill="currentColor"/>
+            </svg>
+          </span>
+        </div>
+        <div class="card-title" style="color: var(--red);">Combine</div>
+        <div class="card-desc">Mercantile Empire: Highest-ranked player decides, trading w/ neutrals is taxed</div>
+      </div>
+
+      <!-- RED 3 -->
+      <div class="card red">
+        <div class="size-row">
+          <span class="hx-emblem hx-emblem--red" style="--emblem-size: 56px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <!-- Outer Triangle -->
+              <polygon points="32,7 56,51 8,51" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+              <!-- Inner Inverted Interlock -->
+              <polygon points="32,46 44,25 20,25" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2"/>
+              <!-- Three Ruling Apex Nodes -->
+              <polygon points="32,12 37,21 27,21" fill="currentColor"/>
+              <polygon points="50,47 40,47 45,38" fill="currentColor"/>
+              <polygon points="14,47 24,47 19,38" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="hx-emblem hx-emblem--red" style="--emblem-size: 24px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <polygon points="32,7 56,51 8,51" stroke="currentColor" stroke-width="3.5"/>
+              <polygon points="32,46 44,25 20,25" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2.5"/>
+              <polygon points="32,12 37,21 27,21" fill="currentColor"/>
+              <polygon points="50,47 40,47 45,38" fill="currentColor"/>
+              <polygon points="14,47 24,47 19,38" fill="currentColor"/>
+            </svg>
+          </span>
+        </div>
+        <div class="card-title" style="color: var(--red);">Hegemony</div>
+        <div class="card-desc">Centralized Republic: Voting power proportional w/ rank, trading w/ neutrals only w/ permission</div>
+      </div>
+
+      <!-- RED 4 -->
+      <div class="card red">
+        <div class="size-row">
+          <span class="hx-emblem hx-emblem--red" style="--emblem-size: 56px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <!-- Shield Frame -->
+              <path d="M12 8 H52 V34 L32 58 L12 34 Z" stroke="currentColor" stroke-width="2.5" fill="currentColor" fill-opacity="0.12"/>
+              <!-- Stacked Chevrons -->
+              <polyline points="20,24 32,14 44,24" stroke="currentColor" stroke-width="3.5" fill="none"/>
+              <polyline points="20,35 32,25 44,35" stroke="currentColor" stroke-width="3.5" fill="none"/>
+              <!-- Spearhead Base -->
+              <polygon points="32,36 39,43 32,50 25,43" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="hx-emblem hx-emblem--red" style="--emblem-size: 24px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M12 8 H52 V34 L32 58 L12 34 Z" stroke="currentColor" stroke-width="3.5" fill="currentColor" fill-opacity="0.14"/>
+              <polyline points="20,24 32,14 44,24" stroke="currentColor" stroke-width="4.5" fill="none"/>
+              <polyline points="20,35 32,25 44,35" stroke="currentColor" stroke-width="4.5" fill="none"/>
+              <polygon points="32,36 39,43 32,50 25,43" fill="currentColor"/>
+            </svg>
+          </span>
+        </div>
+        <div class="card-title" style="color: var(--red);">Commonwealth</div>
+        <div class="card-desc">Decentralized Republic: Voting power proportional w/ rank, trading w/ neutrals is taxed</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== CYAN FACTIONS ==================== -->
+  <div class="faction-group">
+    <div class="faction-heading cyan">CYAN // Federated &amp; Distributed</div>
+    <div class="grid">
+
+      <!-- CYAN 1 -->
+      <div class="card cyan">
+        <div class="size-row">
+          <span class="hx-emblem hx-emblem--cyan" style="--emblem-size: 56px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <!-- Open Winged Arcs (Rebel-inspired cradle) -->
+              <path d="M18 14 A22 22 0 1 0 46 14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- 5 Federated Perimeter Nodes -->
+              <circle cx="32" cy="10" r="4" fill="currentColor"/>
+              <circle cx="52" cy="24" r="3.5" fill="currentColor"/>
+              <circle cx="45" cy="48" r="3.5" fill="currentColor"/>
+              <circle cx="19" cy="48" r="3.5" fill="currentColor"/>
+              <circle cx="12" cy="24" r="3.5" fill="currentColor"/>
+              <!-- Inner Open Ring -->
+              <circle cx="32" cy="31" r="9" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.16"/>
+            </svg>
+          </span>
+          <span class="hx-emblem hx-emblem--cyan" style="--emblem-size: 24px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M18 14 A22 22 0 1 0 46 14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="32" cy="10" r="4.5" fill="currentColor"/>
+              <circle cx="52" cy="24" r="4" fill="currentColor"/>
+              <circle cx="45" cy="48" r="4" fill="currentColor"/>
+              <circle cx="19" cy="48" r="4" fill="currentColor"/>
+              <circle cx="12" cy="24" r="4" fill="currentColor"/>
+              <circle cx="32" cy="31" r="9" stroke="currentColor" stroke-width="2.5" fill="currentColor" fill-opacity="0.2"/>
+            </svg>
+          </span>
+        </div>
+        <div class="card-title" style="color: var(--cyan);">Union</div>
+        <div class="card-desc">Regulated Federation: Equal voting power and majority rule, trading w/ neutrals is taxed</div>
+      </div>
+
+      <!-- CYAN 2 -->
+      <div class="card cyan">
+        <div class="size-row">
+          <span class="hx-emblem hx-emblem--cyan" style="--emblem-size: 56px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <!-- Twin Interlocking Hexagons -->
+              <polygon points="25,14 38,21.5 38,36.5 25,44 12,36.5 12,21.5" stroke="currentColor" stroke-width="2.5" fill="currentColor" fill-opacity="0.1"/>
+              <polygon points="39,20 52,27.5 52,42.5 39,50 26,42.5 26,27.5" stroke="currentColor" stroke-width="2.5" fill="currentColor" fill-opacity="0.1"/>
+              <!-- Shared Vesica/Diamond Core -->
+              <polygon points="32,24 38,32 32,40 26,32" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="hx-emblem hx-emblem--cyan" style="--emblem-size: 24px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <polygon points="25,14 38,21.5 38,36.5 25,44 12,36.5 12,21.5" stroke="currentColor" stroke-width="3.2" fill="currentColor" fill-opacity="0.12"/>
+              <polygon points="39,20 52,27.5 52,42.5 39,50 26,42.5 26,27.5" stroke="currentColor" stroke-width="3.2" fill="currentColor" fill-opacity="0.12"/>
+              <polygon points="32,24 38,32 32,40 26,32" fill="currentColor"/>
+            </svg>
+          </span>
+        </div>
+        <div class="card-title" style="color: var(--cyan);">League</div>
+        <div class="card-desc">Open Federation: Equal voting power and majority rule, no restrictions on trade w/ neutrals</div>
+      </div>
+
+      <!-- CYAN 3 -->
+      <div class="card cyan">
+        <div class="size-row">
+          <span class="hx-emblem hx-emblem--cyan" style="--emblem-size: 56px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <!-- Semicircular Amphitheater Tiers -->
+              <path d="M10 38 A22 22 0 0 1 54 38" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M17 38 A15 15 0 0 1 47 38" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M24 38 A8 8 0 0 1 40 38" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <!-- Rostrum Base & Central Orator -->
+              <line x1="8" y1="45" x2="56" y2="45" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="32" cy="38" r="3.5" fill="currentColor"/>
+              <line x1="20" y1="51" x2="44" y2="51" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="hx-emblem hx-emblem--cyan" style="--emblem-size: 24px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M10 38 A22 22 0 0 1 54 38" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M18 38 A14 14 0 0 1 46 38" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              <line x1="8" y1="45" x2="56" y2="45" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="32" cy="38" r="4" fill="currentColor"/>
+              <line x1="20" y1="52" x2="44" y2="52" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+        </div>
+        <div class="card-title" style="color: var(--cyan);">Confederation</div>
+        <div class="card-desc">Bound Coalition: Equal voting power and only unanomous votes carry, trading w/ neutrals is taxed</div>
+      </div>
+
+      <!-- CYAN 4 -->
+      <div class="card cyan">
+        <div class="size-row">
+          <span class="hx-emblem hx-emblem--cyan" style="--emblem-size: 56px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <!-- Outer Circuit Hexagon -->
+              <polygon points="32,7 53.6,19.5 53.6,44.5 32,57 10.4,44.5 10.4,19.5" stroke="currentColor" stroke-width="2" stroke-dasharray="10 4"/>
+              <!-- Tri-Axis Vector Lattice -->
+              <line x1="32" y1="14" x2="32" y2="50" stroke="currentColor" stroke-width="2"/>
+              <line x1="16.4" y1="23" x2="47.6" y2="41" stroke="currentColor" stroke-width="2"/>
+              <line x1="47.6" y1="23" x2="16.4" y2="41" stroke="currentColor" stroke-width="2"/>
+              <!-- Node Vertices & Core -->
+              <circle cx="32" cy="14" r="3" fill="currentColor"/>
+              <circle cx="47.6" cy="23" r="3" fill="currentColor"/>
+              <circle cx="47.6" cy="41" r="3" fill="currentColor"/>
+              <circle cx="32" cy="50" r="3" fill="currentColor"/>
+              <circle cx="16.4" cy="41" r="3" fill="currentColor"/>
+              <circle cx="16.4" cy="23" r="3" fill="currentColor"/>
+              <circle cx="32" cy="32" r="5" fill="#070a0d" stroke="currentColor" stroke-width="2.5"/>
+            </svg>
+          </span>
+          <span class="hx-emblem hx-emblem--cyan" style="--emblem-size: 24px;">
+            <svg viewBox="0 0 64 64" fill="none">
+              <polygon points="32,7 53.6,19.5 53.6,44.5 32,57 10.4,44.5 10.4,19.5" stroke="currentColor" stroke-width="3" stroke-dasharray="12 5"/>
+              <line x1="32" y1="14" x2="32" y2="50" stroke="currentColor" stroke-width="2.5"/>
+              <line x1="16.4" y1="23" x2="47.6" y2="41" stroke="currentColor" stroke-width="2.5"/>
+              <line x1="47.6" y1="23" x2="16.4" y2="41" stroke="currentColor" stroke-width="2.5"/>
+              <circle cx="32" cy="14" r="3.5" fill="currentColor"/>
+              <circle cx="47.6" cy="23" r="3.5" fill="currentColor"/>
+              <circle cx="47.6" cy="41" r="3.5" fill="currentColor"/>
+              <circle cx="32" cy="50" r="3.5" fill="currentColor"/>
+              <circle cx="16.4" cy="41" r="3.5" fill="currentColor"/>
+              <circle cx="16.4" cy="23" r="3.5" fill="currentColor"/>
+              <circle cx="32" cy="32" r="5.5" fill="#070a0d" stroke="currentColor" stroke-width="3"/>
+            </svg>
+          </span>
+        </div>
+        <div class="card-title" style="color: var(--cyan);">Syndicate</div>
+        <div class="card-desc">Decoupled Coalition: Equal voting power and only unanomous votes carry, no restrictions on trade w/ neutrals</div>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>
