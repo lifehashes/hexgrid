@@ -71,6 +71,43 @@ export function createUiController({ world, pointer, eonController, getCurrentTi
       return;
     }
 
+    if (world.activeOverlay === 'USR') {
+      overlayPanelTitleEl.textContent = 'OPERATOR SESSION // USR';
+      const auth = window.__HXGRD_AUTH__ || {
+        authenticated: false,
+        username: null,
+        loginUrl: 'index.php?return=hexgrid.php',
+        logoutUrl: 'php/hxgrd_auth.php?action=logout'
+      };
+
+      const safeUsername = auth.username
+        ? String(auth.username).replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+          }[ch]))
+        : '—';
+
+      if (auth.authenticated) {
+        overlayPanelBodyEl.innerHTML = `
+          <div class="overlay-kv"><span class="overlay-k">STATUS</span><span class="overlay-v live">AUTHENTICATED</span></div>
+          <div class="overlay-kv"><span class="overlay-k">OPERATOR</span><span class="overlay-v gold">${safeUsername}</span></div>
+          <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+            <a href="${auth.logoutUrl}" class="spectator-login-link">[ LOG OUT ]</a>
+          </div>
+          <div class="overlay-note">Active <strong>lifehashes</strong> session grants bidding and minute-lock actions on ChronoHex.</div>
+        `;
+      } else {
+        overlayPanelBodyEl.innerHTML = `
+          <div class="overlay-kv"><span class="overlay-k">STATUS</span><span class="overlay-v" style="color: #eab308;">SPECTATOR</span></div>
+          <div class="overlay-kv"><span class="overlay-k">OPERATOR</span><span class="overlay-v">GUEST (READ-ONLY)</span></div>
+          <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+            <a href="${auth.loginUrl}" class="spectator-login-link">[ LOG IN ]</a>
+          </div>
+          <div class="overlay-note">Sign in with your <strong>lifehashes</strong> operator account to queue and lock bids.</div>
+        `;
+      }
+      return;
+    }
+
     const stubDescriptions = {
       CNT: 'Minute-by-minute Contention bidding status, 60s submission throttle, and S.G.P.I. evaluation log will appear here.',
       MKT: 'Neutral market order book, options/puts/calls speculation, and border tariff telemetry will appear here.',

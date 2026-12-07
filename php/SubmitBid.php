@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/DailySeedSolver.php';
+require_once __DIR__ . '/hxgrd_auth.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
@@ -9,6 +10,9 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
 const HXGRD_TORUS_SIZE = 16;
 const HXGRD_TORUS_CELLS = 256;
 const HXGRD_MAX_GENS = 10000;
+
+$operator = hxgrd_require_session_json();
+$playerKey = $operator['username'];
 
 $dbConfigPath = __DIR__ . '/../../../priv/db_conf_laniakea.php';
 if (file_exists($dbConfigPath)) {
@@ -282,10 +286,9 @@ if (!preg_match('/^[01]{256}$/', $originBinary)) {
     exit;
 }
 
-$playerKey = isset($data['player_key']) ? trim((string) $data['player_key']) : '';
 if ($playerKey === '' || strlen($playerKey) > 128) {
     http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'Invalid or missing player_key.']);
+    echo json_encode(['ok' => false, 'error' => 'Invalid operator identity in session.']);
     exit;
 }
 

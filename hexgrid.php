@@ -1,3 +1,11 @@
+<?php
+require_once __DIR__ . '/php/hxgrd_auth.php';
+
+$auth = hxgrd_get_auth_state('hexgrid.php');
+if ($auth['authenticated']) {
+    hxgrd_log_visit_if_authenticated($pdo, 'CHRONOHEX');
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,6 +13,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ChronoHex // Temporal Tessellation Viewport</title>
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .spectator-bid-gate {
+      width: 100%;
+      margin-top: 4px;
+      padding: 5px 8px;
+      border: 1px dashed rgba(234, 179, 8, 0.45);
+      background: rgba(234, 179, 8, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+    }
+    .spectator-bid-label {
+      color: var(--text-dim, #94a3b8);
+    }
+    .spectator-login-link {
+      color: #eab308;
+      text-decoration: none;
+      font-weight: 700;
+      white-space: nowrap;
+      padding: 2px 6px;
+      border: 1px solid rgba(234, 179, 8, 0.55);
+      background: rgba(234, 179, 8, 0.12);
+    }
+    .spectator-login-link:hover {
+      background: rgba(234, 179, 8, 0.24);
+      color: #fde047;
+    }
+  </style>
+  <script>
+    window.__HXGRD_AUTH__ = <?php echo json_encode([
+      'authenticated' => $auth['authenticated'],
+      'username'      => $auth['username'],
+      'logoutUrl'     => 'php/hxgrd_auth.php?action=logout',
+      'loginUrl'      => $auth['login_url']
+    ], JSON_UNESCAPED_SLASHES); ?>;
+  </script>
 </head>
 <body>
   <div class="hud">
@@ -64,11 +111,18 @@
         <button id="btn-miner-clear" class="miner-btn-toggle" title="Clear Candidate Pool">CLEAR</button>
         <span id="miner-rate" class="miner-rate">0 h/s &bull; 0 hits</span>
       </div>
-      <div class="miner-controls" style="margin-top: 4px;">
-        <button id="btn-bid-lock" class="miner-btn-toggle" title="Lock Selected Glyph for Current Minute">LOCK BID</button>
-        <button id="btn-bid-auto" class="miner-btn-toggle" title="Auto-Select Top SGPI Glyph Each Minute">AUTO: OFF</button>
-        <span id="bid-queue-status" class="miner-rate">NO BID QUEUED</span>
-      </div>
+      <?php if ($auth['authenticated']): ?>
+        <div class="miner-controls" id="bid-controls-row" style="margin-top: 4px;">
+          <button id="btn-bid-lock" class="miner-btn-toggle" title="Lock Selected Glyph for Current Minute">LOCK BID</button>
+          <button id="btn-bid-auto" class="miner-btn-toggle" title="Auto-Select Top SGPI Glyph Each Minute">AUTO: OFF</button>
+          <span id="bid-queue-status" class="miner-rate">NO BID QUEUED</span>
+        </div>
+      <?php else: ?>
+        <div class="spectator-bid-gate" id="spectator-bid-gate">
+          <span class="spectator-bid-label">SPECTATOR // LOGIN REQUIRED TO BID</span>
+          <a class="spectator-login-link" href="<?php echo htmlspecialchars($auth['login_url'], ENT_QUOTES); ?>">[ LOG IN ]</a>
+        </div>
+      <?php endif; ?>
       <div id="candidate-pool" class="candidate-pool" aria-label="SGPI Candidate Pool (2x5)"></div>
     </div>
 
@@ -92,6 +146,7 @@
       <span id="active-overlay-readout" class="hud-section-label" style="color: var(--accent);">NONE</span>
     </div>
     <div class="overlay-dock" id="overlay-toggles">
+      <button class="overlay-btn" data-overlay="USR" title="User Session & Logout">USR</button>
       <button class="overlay-btn" data-overlay="SED" title="Seed & Entropy Telemetry">SED</button>
       <button class="overlay-btn" data-overlay="CNT" title="Contention & Bidding">CNT</button>
       <button class="overlay-btn" data-overlay="MKT" title="Neutral Market & Options">MKT</button>
