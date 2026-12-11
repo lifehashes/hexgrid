@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tolkowsky Round Brilliant Diamond — Optical Bench &amp; Three.js Inspector</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: rgba(16, 21, 31, 0.85);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #e6edf7;
+      --muted: #9aa7bd;
+      --accent: #7cc4ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #172033 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-title {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 10;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      max-width: 340px;
+    }
+
+    .hud-title h1 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 4px;
+    }
+
+    .hud-title p {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .hud-controls {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 10;
+      width: 292px;
+      max-height: calc(100vh - 36px);
+      overflow-y: auto;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      font-size: 12px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .section-label:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+
+    .control-label span:last-child {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    input[type="color"] {
+      width: 44px;
+      height: 26px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      padding: 5px 6px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    button {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    button.active {
+      background: rgba(124, 196, 255, 0.18);
+      border-color: rgba(124, 196, 255, 0.55);
+      color: #cfeaff;
+    }
+
+    .ray-readout {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-footer {
+      position: fixed;
+      bottom: 14px;
+      left: 18px;
+      z-index: 10;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(11, 14, 20, 0.72);
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.170.0",
+        "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div class="hud-title">
+    <h1>Tolkowsky Round Brilliant Cut</h1>
+    <p>
+      See-through 3D facet mesh (~34.5° crown, ~40.75° pavilion, 53% table)
+      with a movable collimated monochromatic beam &amp; ray tracer.
+    </p>
+  </div>
+
+  <div class="hud-controls">
+    <div class="section-label">Monochromatic Beam</div>
+
+    <div class="color-row">
+      <span>Beam Color</span>
+      <input id="beam-color" type="color" value="#ff3b5c" />
+    </div>
+
+    <div class="preset-row">
+      <button class="preset-btn" type="button" data-color="#ff3b5c">650nm Red</button>
+      <button class="preset-btn" type="button" data-color="#22ff77">532nm Grn</button>
+      <button class="preset-btn" type="button" data-color="#38a6ff">473nm Blu</button>
+      <button class="preset-btn" type="button" data-color="#c96bff">420nm Vio</button>
+    </div>
+
+    <div class="control-row">
+      <div class="control-label">
+        <span>Beam Intensity</span>
+        <span id="beam-int-val">1.00</span>
+      </div>
+      <input id="beam-int-slider" type="range" min="0.1" max="2.5" step="0.05" value="1.00" />
+    </div>
+
+    <div class="control-row">
+      <div class="control-label">
+        <span>Source X (Plane)</span>
+        <span id="src-x-val">-1.85</span>
+      </div>
+      <input id="src-x-slider" type="range" min="-2.8" max="2.8" step="0.02" value="-1.85" />
+    </div>
+
+    <div class="control-row">
+      <div class="control-label">
+        <span>Source Z (Plane)</span>
+        <span id="src-z-val">0.85</span>
+      </div>
+      <input id="src-z-slider" type="range" min="-2.8" max="2.8" step="0.02" value="0.85" />
+    </div>
+
+    <div class="control-row">
+      <div class="control-label">
+        <span>Beam Pitch (Elevation)</span>
+        <span id="beam-pitch-val">+14.0°</span>
+      </div>
+      <input id="beam-pitch-slider" type="range" min="-25" max="45" step="0.5" value="14.0" />
+    </div>
+
+    <div class="control-row">
+      <div class="control-label">
+        <span>Yaw Offset from Center</span>
+        <span id="beam-yaw-val">0.0°</span>
+      </div>
+      <input id="beam-yaw-slider" type="range" min="-25" max="25" step="0.5" value="0.0" />
+    </div>
+
+    <div id="ray-readout" class="ray-readout">
+      Initializing ray trace...
+    </div>
+
+    <div class="section-label">Crystal &amp; Optics</div>
+
+    <div class="control-row">
+      <div class="control-label">
+        <span>Interior Opacity</span>
+        <span id="op-val">0.44</span>
+      </div>
+      <input id="op-slider" type="range" min="0.12" max="0.95" step="0.02" value="0.44" />
+    </div>
+
+    <div class="control-row">
+      <div class="control-label">
+        <span>Refractive Index (IOR)</span>
+        <span id="ior-val">2.417</span>
+      </div>
+      <input id="ior-slider" type="range" min="1.45" max="2.65" step="0.001" value="2.417" />
+    </div>
+
+    <div class="control-row">
+      <div class="control-label">
+        <span>Light Box Contrast</span>
+        <span id="env-val">0.95</span>
+      </div>
+      <input id="env-slider" type="range" min="0.3" max="2.2" step="0.05" value="0.95" />
+    </div>
+
+    <div class="toggle-group">
+      <button id="btn-edges" class="active" type="button">Facet Edges: On</button>
+      <button id="btn-rotate" type="button">Auto-Rotate: Off</button>
+    </div>
+
+    <button id="btn-reset" type="button">Reset Scene &amp; Beam</button>
+  </div>
+
+  <div class="hud-footer">
+    Drag Beam Emitter on Plane to Move · Drag Empty Space to Orbit · Scroll to Zoom
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const PLANE_Y = -0.82;
+
+    const container = document.getElementById('canvas-wrap');
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      window.innerWidth / window.innerHeight,
+      0.05,
+      100
+    );
+    camera.position.set(0.4, 1.55, 3.6);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, -0.1, 0);
+
+    function createStudioEnvironment(intensity = 0.95) {
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0.08 * intensity, 0.10 * intensity, 0.14 * intensity);
+
+      const panelGeo = new THREE.PlaneGeometry(4.5, 2.2);
+      const brightMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(2.2 * intensity, 2.25 * intensity, 2.4 * intensity),
+        side: THREE.DoubleSide
+      });
+      const warmMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(2.3 * intensity, 1.95 * intensity, 1.55 * intensity),
+        side: THREE.DoubleSide
+      });
+      const coolMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(1.65 * intensity, 2.05 * intensity, 2.45 * intensity),
+        side: THREE.DoubleSide
+      });
+
+      const lights = [
+        { mesh: new THREE.Mesh(panelGeo, brightMat), pos: [0, 5.5, 2.5], rot: [Math.PI * 0.35, 0, 0] },
+        { mesh: new THREE.Mesh(panelGeo, warmMat), pos: [4.5, 2.5, 2.5], rot: [0.3, 0.9, 0.1] },
+        { mesh: new THREE.Mesh(panelGeo, coolMat), pos: [-4.5, 2.5, 2.0], rot: [0.3, -0.9, -0.1] },
+        { mesh: new THREE.Mesh(panelGeo, brightMat), pos: [0, 2.0, -5.0], rot: [0, 0, 0] }
+      ];
+
+      for (const item of lights) {
+        item.mesh.position.set(...item.pos);
+        item.mesh.rotation.set(...item.rot);
+        envScene.add(item.mesh);
+      }
+
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      pmremGenerator.compileEquirectangularShader();
+      const rt = pmremGenerator.fromScene(envScene, 0.04);
+      pmremGenerator.dispose();
+      return rt.texture;
+    }
+
+    let envTexture = createStudioEnvironment(0.95);
+    scene.environment = envTexture;
+    scene.environmentIntensity = 0.75;
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.7);
+    keyLight.position.set(3.5, 6.0, 4.0);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xa8d8ff, 1.1);
+    rimLight.position.set(-4.0, 3.5, -3.5);
+    scene.add(rimLight);
+
+    function buildRoundBrilliantGeometry({
+      girdleRadius = 1.0,
+      tableRatio = 0.53,
+      crownAngleDeg = 34.5,
+      pavilionAngleDeg = 40.75,
+      girdleThickness = 0.03,
+      segments = 16
+    } = {}) {
+      const diameter = girdleRadius * 2.0;
+      const tableRadius = girdleRadius * tableRatio;
+
+      const crownAngleRad = THREE.MathUtils.degToRad(crownAngleDeg);
+      const pavilionAngleRad = THREE.MathUtils.degToRad(pavilionAngleDeg);
+
+      const crownRadialSpan = Math.max(0.05, girdleRadius - tableRadius);
+      const crownHeight = Math.min(diameter * 0.2, crownRadialSpan * Math.tan(crownAngleRad));
+      const pavilionHeight = Math.min(diameter * 0.48, girdleRadius * Math.tan(pavilionAngleRad));
+
+      const yTable = crownHeight;
+      const yGirdleTop = girdleThickness * 0.5;
+      const yGirdleBot = -girdleThickness * 0.5;
+      const yCulet = -pavilionHeight;
+
+      const starRadius = tableRadius + crownRadialSpan * 0.42;
+      const yStar = THREE.MathUtils.lerp(yGirdleTop, yTable, 0.52);
+
+      const upperBezelRadius = tableRadius + crownRadialSpan * 0.72;
+      const yUpperBezel = THREE.MathUtils.lerp(yGirdleTop, yTable, 0.24);
+
+      const pavMidRadius = girdleRadius * 0.56;
+      const yPavMid = THREE.MathUtils.lerp(yCulet, yGirdleBot, 0.56);
+
+      function ringPoint(radius, y, index, angleOffset = 0) {
+        const theta = (index / segments) * Math.PI * 2 + angleOffset;
+        return new THREE.Vector3(
+          Math.cos(theta) * radius,
+          y,
+          Math.sin(theta) * radius
+        );
+      }
+
+      const tableCenter = new THREE.Vector3(0, yTable, 0);
+      const culetApex = new THREE.Vector3(0, yCulet, 0);
+
+      const tableRing = [];
+      const starRing = [];
+      const upperBezelRing = [];
+      const girdleTopRing = [];
+      const girdleBotRing = [];
+      const pavMidRing = [];
+
+      const halfStep = Math.PI / segments;
+
+      for (let i = 0; i < segments; i++) {
+        const offset = (i % 2 === 0) ? 0 : halfStep * 0.35;
+        tableRing.push(ringPoint(tableRadius, yTable, i, 0));
+        starRing.push(ringPoint(starRadius, yStar, i, offset * 0.6));
+        upperBezelRing.push(ringPoint(upperBezelRadius, yUpperBezel, i, offset));
+        girdleTopRing.push(ringPoint(girdleRadius, yGirdleTop, i, 0));
+        girdleBotRing.push(ringPoint(girdleRadius, yGirdleBot, i, 0));
+        pavMidRing.push(ringPoint(pavMidRadius, yPavMid, i, halfStep * 0.5));
+      }
+
+      const positions = [];
+
+      function pushTri(a, b, c) {
+        const ab = new THREE.Vector3().subVectors(b, a);
+        const ac = new THREE.Vector3().subVectors(c, a);
+        const normal = new THREE.Vector3().crossVectors(ab, ac);
+        const centroid = new THREE.Vector3().add(a).add(b).add(c).multiplyScalar(1 / 3);
+
+        if (centroid.y >= 0) {
+          const outwardRef = new THREE.Vector3(centroid.x * 0.5, Math.max(centroid.y, 0.25), centroid.z * 0.5);
+          if (normal.dot(outwardRef) < 0) {
+            const tmp = b; b = c; c = tmp;
+          }
+        } else {
+          const outwardRef = new THREE.Vector3(centroid.x * 0.8, centroid.y - 0.2, centroid.z * 0.8);
+          if (normal.dot(outwardRef) < 0) {
+            const tmp = b; b = c; c = tmp;
+          }
+        }
+
+        positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+      }
+
+      function pushQuad(a, b, c, d) {
+        pushTri(a, b, c);
+        pushTri(a, c, d);
+      }
+
+      for (let i = 0; i < segments; i++) {
+        const next = (i + 1) % segments;
+        pushTri(tableCenter, tableRing[i], tableRing[next]);
+        pushQuad(tableRing[i], starRing[i], starRing[next], tableRing[next]);
+        pushQuad(starRing[i], upperBezelRing[i], upperBezelRing[next], starRing[next]);
+        pushQuad(upperBezelRing[i], girdleTopRing[i], girdleTopRing[next], upperBezelRing[next]);
+        pushQuad(girdleTopRing[i], girdleBotRing[i], girdleBotRing[next], girdleTopRing[next]);
+        pushQuad(girdleBotRing[i], pavMidRing[i], pavMidRing[next], girdleBotRing[next]);
+        pushTri(pavMidRing[i], culetApex, pavMidRing[next]);
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+
+      geometry.computeBoundingBox();
+      const centerY = (geometry.boundingBox.min.y + geometry.boundingBox.max.y) * 0.5;
+      geometry.translate(0, -centerY, 0);
+
+      return geometry;
+    }
+
+    const diamondGeometry = buildRoundBrilliantGeometry();
+
+    // See-through physical crystal material so interior facets and traced rays remain visible
+    const diamondMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(0xbce6ff),
+      metalness: 0.0,
+      roughness: 0.03,
+      ior: 2.417,
+      transmission: 0.55,
+      thickness: 1.1,
+      dispersion: 0.35,
+      attenuationColor: new THREE.Color(0x7cc4ff),
+      attenuationDistance: 3.5,
+      transparent: true,
+      opacity: 0.44,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      reflectivity: 0.9,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      envMapIntensity: 0.75
+    });
+
+    const diamondGroup = new THREE.Group();
+    scene.add(diamondGroup);
+
+    const diamondMesh = new THREE.Mesh(diamondGeometry, diamondMaterial);
+    diamondGroup.add(diamondMesh);
+
+    const edgesGeometry = new THREE.EdgesGeometry(diamondGeometry, 1);
+    const edgesMaterial = new THREE.LineBasicMaterial({
+      color: 0x9ad4ff,
+      transparent: true,
+      opacity: 0.32
+    });
+    const edgeLines = new THREE.LineSegments(edgesGeometry, edgesMaterial);
+    diamondGroup.add(edgeLines);
+
+    // Base plane reference grid & pedestal ring at PLANE_Y
+    const planeGrid = new THREE.GridHelper(6.4, 16, 0x385070, 0x1d293a);
+    planeGrid.position.y = PLANE_Y;
+    scene.add(planeGrid);
+
+    const ringGeo = new THREE.RingGeometry(1.04, 1.06, 96);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x6fa8dc,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.35
+    });
+    const baseRing = new THREE.Mesh(ringGeo, ringMat);
+    baseRing.position.y = PLANE_Y + 0.002;
+    scene.add(baseRing);
+
+    // --- Movable Collimated Monochromatic Light Source & Ray Tracer ---
+    const beamState = {
+      colorHex: '#ff3b5c',
+      intensity: 1.0,
+      srcX: -1.85,
+      srcZ: 0.85,
+      pitchDeg: 14.0,
+      yawDeg: 0.0
+    };
+
+    const emitterGroup = new THREE.Group();
+    emitterGroup.position.set(beamState.srcX, PLANE_Y, beamState.srcZ);
+    scene.add(emitterGroup);
+
+    const emitterHousing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.10, 0.14, 24),
+      new THREE.MeshStandardMaterial({ color: 0x253042, metalness: 0.7, roughness: 0.3 })
+    );
+    emitterHousing.position.y = 0.07;
+    emitterGroup.add(emitterHousing);
+
+    const emitterCoreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(beamState.colorHex) });
+    const emitterCore = new THREE.Mesh(new THREE.SphereGeometry(0.055, 20, 20), emitterCoreMat);
+    emitterCore.position.y = 0.15;
+    emitterGroup.add(emitterCore);
+
+    // Subtle handle ring around the emitter on the plane for easy dragging
+    const handleRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.14, 0.18, 36),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(beamState.colorHex),
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.65
+      })
+    );
+    handleRing.rotation.x = -Math.PI / 2;
+    handleRing.position.y = 0.004;
+    emitterGroup.add(handleRing);
+
+    // Collimated beam shaft (thin cylinder from emitter aperture along aim direction up to first hit or max range)
+    const beamShaftGeo = new THREE.CylinderGeometry(0.011, 0.011, 1.0, 12, 1, true);
+    const beamShaftMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(beamState.colorHex),
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const beamShaft = new THREE.Mesh(beamShaftGeo, beamShaftMat);
+    scene.add(beamShaft);
+
+    // Traced internal/refracted ray path polyline + vertex hit markers
+    const MAX_RAY_POINTS = 14;
+    const rayPositions = new Float32Array(MAX_RAY_POINTS * 3);
+    const rayGeo = new THREE.BufferGeometry();
+    rayGeo.setAttribute('position', new THREE.BufferAttribute(rayPositions, 3));
+    rayGeo.setDrawRange(0, 0);
+
+    const rayLineMat = new THREE.LineBasicMaterial({
+      color: new THREE.Color(beamState.colorHex),
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending
+    });
+    const rayLine = new THREE.Line(rayGeo, rayLineMat);
+    scene.add(rayLine);
+
+    const hitMarkersGroup = new THREE.Group();
+    scene.add(hitMarkersGroup);
+
+    const hitMarkerGeo = new THREE.SphereGeometry(0.022, 12, 12);
+    const hitMarkerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const hitMarkers = [];
+    for (let i = 0; i < MAX_RAY_POINTS; i++) {
+      const m = new THREE.Mesh(hitMarkerGeo, hitMarkerMat);
+      m.visible = false;
+      hitMarkersGroup.add(m);
+      hitMarkers.push(m);
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const horizontalPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -PLANE_Y);
+    const pointerNDC = new THREE.Vector2();
+    const planeHitPoint = new THREE.Vector3();
+    let isDraggingEmitter = false;
+
+    /**
+     * Snell's law vector refraction:
+     * Given incoming unit direction `dir` and surface normal `normal` pointing *against* `dir`
+     * (i.e. normal.dot(dir) < 0), returns refracted unit vector or `null` on Total Internal Reflection.
+     */
+    function refractVector(dir, normal, eta) {
+      // eta = n1 / n2
+      const cosI = -normal.dot(dir);
+      const sinT2 = eta * eta * Math.max(0, 1.0 - cosI * cosI);
+      if (sinT2 > 1.0) {
+        return null; // Total internal reflection
+      }
+      const cosT = Math.sqrt(1.0 - sinT2);
+      return dir.clone().multiplyScalar(eta).addScaledVector(normal, eta * cosI - cosT).normalize();
+    }
+
+    function computeInitialBeamDirection(origin) {
+      // Aim toward the diamond center (0, 0, 0), modified by yaw and pitch
+      const toCenter = new THREE.Vector3(0, 0, 0).sub(origin);
+      const horizLen = Math.hypot(toCenter.x, toCenter.z) || 1.0;
+      const baseYaw = Math.atan2(toCenter.x, toCenter.z) + THREE.MathUtils.degToRad(beamState.yawDeg);
+      const pitch = THREE.MathUtils.degToRad(beamState.pitchDeg);
+
+      const cosP = Math.cos(pitch);
+      return new THREE.Vector3(
+        Math.sin(baseYaw) * cosP,
+        Math.sin(pitch),
+        Math.cos(baseYaw) * cosP
+      ).normalize();
+    }
+
+    function updateBeamAndRayTrace() {
+      diamondMesh.updateMatrixWorld(true);
+
+      const col = new THREE.Color(beamState.colorHex);
+      const clampedInt = Math.min(1.0, 0.25 + beamState.intensity * 0.35);
+
+      emitterCoreMat.color.copy(col);
+      handleRing.material.color.copy(col);
+      beamShaftMat.color.copy(col);
+      beamShaftMat.opacity = clampedInt;
+      rayLineMat.color.copy(col);
+      rayLineMat.opacity = Math.min(1.0, 0.35 + beamState.intensity * 0.35);
+
+      const origin = new THREE.Vector3(beamState.srcX, PLANE_Y + 0.15, beamState.srcZ);
+      emitterGroup.position.set(beamState.srcX, PLANE_Y, beamState.srcZ);
+
+      const dir = computeInitialBeamDirection(origin);
+
+      // Raycast against diamond to find first entry point
+      raycaster.set(origin, dir);
+      raycaster.near = 0.001;
+      raycaster.far = 25;
+
+      const hits = raycaster.intersectObject(diamondMesh, false);
+      const points = [origin.clone()];
+
+      let tirCount = 0;
+      let exitCount = 0;
+      let hitCount = 0;
+
+      if (hits.length > 0) {
+        const firstHit = hits[0];
+        points.push(firstHit.point.clone());
+        hitCount = 1;
+
+        const nAir = 1.0;
+        const nDiamond = diamondMaterial.ior;
+
+        let curPos = firstHit.point.clone();
+        let curDir = dir.clone();
+        let insideCrystal = true;
+
+        // World normal oriented opposing incoming ray
+        let normal = firstHit.face
+          ? firstHit.face.normal.clone().transformDirection(diamondMesh.matrixWorld).normalize()
+          : curPos.clone().normalize();
+        if (normal.dot(curDir) > 0) normal.negate();
+
+        let refracted = refractVector(curDir, normal, nAir / nDiamond);
+        if (!refracted) {
+          curDir = curDir.clone().reflect(normal).normalize();
+          insideCrystal = false;
+          tirCount++;
+        } else {
+          curDir = refracted;
+        }
+
+        const maxBounces = 7;
+        for (let step = 0; step < maxBounces; step++) {
+          if (points.length >= MAX_RAY_POINTS) break;
+
+          // Step slightly along ray to avoid self-intersection on current facet
+          const stepStart = curPos.clone().addScaledVector(curDir, 0.0025);
+          raycaster.set(stepStart, curDir);
+          raycaster.near = 0.0;
+          raycaster.far = 12.0;
+
+          const nextHits = raycaster.intersectObject(diamondMesh, false);
+          if (nextHits.length === 0) {
+            // Ray escaped freely into space
+            points.push(stepStart.clone().addScaledVector(curDir, 2.2));
+            if (insideCrystal) exitCount++;
+            break;
+          }
+
+          const h = nextHits[0];
+          points.push(h.point.clone());
+          hitCount++;
+
+          let fNormal = h.face
+            ? h.face.normal.clone().transformDirection(diamondMesh.matrixWorld).normalize()
+            : h.point.clone().normalize();
+          if (fNormal.dot(curDir) > 0) fNormal.negate();
+
+          curPos = h.point.clone();
+
+          if (insideCrystal) {
+            // Diamond -> Air boundary: check critical angle / Snell's law
+            const outRay = refractVector(curDir, fNormal, nDiamond / nAir);
+            if (outRay === null) {
+              // Total internal reflection back inside the diamond
+              curDir = curDir.clone().reflect(fNormal).normalize();
+              tirCount++;
+            } else {
+              // Refracted out into air
+              curDir = outRay;
+              insideCrystal = false;
+              exitCount++;
+            }
+          } else {
+            // Air -> Diamond boundary
+            const inRay = refractVector(curDir, fNormal, nAir / nDiamond);
+            if (inRay) {
+              curDir = inRay;
+              insideCrystal = true;
+            } else {
+              curDir = curDir.clone().reflect(fNormal).normalize();
+            }
+          }
+        }
+      } else {
+        // Missed the diamond completely; show collimated beam passing through/beyond
+        points.push(origin.clone().addScaledVector(dir, 5.0));
+      }
+
+      // Update collimated incident beam shaft between points[0] and points[1]
+      const pStart = points[0];
+      const pEnd = points[1];
+      const shaftVec = new THREE.Vector3().subVectors(pEnd, pStart);
+      const shaftLen = Math.max(0.01, shaftVec.length());
+      beamShaft.scale.set(1, shaftLen, 1);
+      beamShaft.position.copy(pStart).addScaledVector(shaftVec, 0.5);
+      beamShaft.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        shaftVec.clone().normalize()
+      );
+
+      // Update traced ray polyline
+      const count = Math.min(points.length, MAX_RAY_POINTS);
+      for (let i = 0; i < count; i++) {
+        rayPositions[i * 3] = points[i].x;
+        rayPositions[i * 3 + 1] = points[i].y;
+        rayPositions[i * 3 + 2] = points[i].z;
+      }
+      rayGeo.attributes.position.needsUpdate = true;
+      rayGeo.setDrawRange(0, count);
+
+      // Update hit markers (points[1 .. count-1])
+      for (let i = 0; i < hitMarkers.length; i++) {
+        if (i >= 1 && i < count && (i < points.length - 1 || hitCount > 0)) {
+          hitMarkers[i].visible = i <= hitCount;
+          hitMarkers[i].position.copy(points[i]);
+          hitMarkers[i].material.color.copy(col).lerp(new THREE.Color(0xffffff), 0.55);
+        } else {
+          hitMarkers[i].visible = false;
+        }
+      }
+
+      const readoutEl = document.getElementById('ray-readout');
+      if (hitCount === 0) {
+        readoutEl.textContent = 'Status: Beam missing crystal — adjust X/Z, Pitch, or Yaw.';
+      } else {
+        readoutEl.textContent =
+          `Facet hits: ${hitCount} · TIR bounces: ${tirCount} · Exits: ${exitCount}`;
+      }
+    }
+
+    // Pointer interaction for dragging the emitter on the horizontal plane
+    function setPointerFromEvent(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    const srcXSlider = document.getElementById('src-x-slider');
+    const srcZSlider = document.getElementById('src-z-slider');
+    const srcXVal = document.getElementById('src-x-val');
+    const srcZVal = document.getElementById('src-z-val');
+
+    function syncSourcePosition(x, z) {
+      beamState.srcX = THREE.MathUtils.clamp(x, -2.8, 2.8);
+      beamState.srcZ = THREE.MathUtils.clamp(z, -2.8, 2.8);
+      srcXSlider.value = beamState.srcX.toFixed(2);
+      srcZSlider.value = beamState.srcZ.toFixed(2);
+      srcXVal.textContent = beamState.srcX.toFixed(2);
+      srcZVal.textContent = beamState.srcZ.toFixed(2);
+      updateBeamAndRayTrace();
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      setPointerFromEvent(e);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(emitterGroup.children, true);
+      if (hits.length > 0) {
+        isDraggingEmitter = true;
+        controls.enabled = false;
+        renderer.domElement.style.cursor = 'grabbing';
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDraggingEmitter) return;
+      setPointerFromEvent(e);
+      raycaster.setFromCamera(pointerNDC, camera);
+      if (raycaster.ray.intersectPlane(horizontalPlane, planeHitPoint)) {
+        syncSourcePosition(planeHitPoint.x, planeHitPoint.z);
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (isDraggingEmitter) {
+        isDraggingEmitter = false;
+        controls.enabled = true;
+        renderer.domElement.style.cursor = 'default';
+      }
+    });
+
+    // --- UI Controls Wiring ---
+    const beamColorInput = document.getElementById('beam-color');
+    const beamIntSlider = document.getElementById('beam-int-slider');
+    const beamPitchSlider = document.getElementById('beam-pitch-slider');
+    const beamYawSlider = document.getElementById('beam-yaw-slider');
+
+    const beamIntVal = document.getElementById('beam-int-val');
+    const beamPitchVal = document.getElementById('beam-pitch-val');
+    const beamYawVal = document.getElementById('beam-yaw-val');
+
+    const opSlider = document.getElementById('op-slider');
+    const iorSlider = document.getElementById('ior-slider');
+    const envSlider = document.getElementById('env-slider');
+
+    const opVal = document.getElementById('op-val');
+    const iorVal = document.getElementById('ior-val');
+    const envVal = document.getElementById('env-val');
+
+    const btnEdges = document.getElementById('btn-edges');
+    const btnRotate = document.getElementById('btn-rotate');
+    const btnReset = document.getElementById('btn-reset');
+
+    let showEdges = true;
+    let autoRotate = false;
+
+    beamColorInput.addEventListener('input', () => {
+      beamState.colorHex = beamColorInput.value;
+      updateBeamAndRayTrace();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = btn.getAttribute('data-color');
+        beamState.colorHex = c;
+        beamColorInput.value = c;
+        updateBeamAndRayTrace();
+      });
+    });
+
+    beamIntSlider.addEventListener('input', () => {
+      beamState.intensity = parseFloat(beamIntSlider.value);
+      beamIntVal.textContent = beamState.intensity.toFixed(2);
+      updateBeamAndRayTrace();
+    });
+
+    srcXSlider.addEventListener('input', () => {
+      syncSourcePosition(parseFloat(srcXSlider.value), beamState.srcZ);
+    });
+
+    srcZSlider.addEventListener('input', () => {
+      syncSourcePosition(beamState.srcX, parseFloat(srcZSlider.value));
+    });
+
+    beamPitchSlider.addEventListener('input', () => {
+      beamState.pitchDeg = parseFloat(beamPitchSlider.value);
+      const sign = beamState.pitchDeg >= 0 ? '+' : '';
+      beamPitchVal.textContent = `${sign}${beamState.pitchDeg.toFixed(1)}°`;
+      updateBeamAndRayTrace();
+    });
+
+    beamYawSlider.addEventListener('input', () => {
+      beamState.yawDeg = parseFloat(beamYawSlider.value);
+      const sign = beamState.yawDeg >= 0 ? '+' : '';
+      beamYawVal.textContent = `${sign}${beamState.yawDeg.toFixed(1)}°`;
+      updateBeamAndRayTrace();
+    });
+
+    opSlider.addEventListener('input', () => {
+      const v = parseFloat(opSlider.value);
+      diamondMaterial.opacity = v;
+      opVal.textContent = v.toFixed(2);
+    });
+
+    iorSlider.addEventListener('input', () => {
+      const v = parseFloat(iorSlider.value);
+      diamondMaterial.ior = v;
+      diamondMaterial.needsUpdate = true;
+      iorVal.textContent = v.toFixed(3);
+      updateBeamAndRayTrace();
+    });
+
+    envSlider.addEventListener('input', () => {
+      const v = parseFloat(envSlider.value);
+      envVal.textContent = v.toFixed(2);
+      const nextEnv = createStudioEnvironment(v);
+      scene.environment = nextEnv;
+      if (envTexture && envTexture.dispose) envTexture.dispose();
+      envTexture = nextEnv;
+    });
+
+    btnEdges.addEventListener('click', () => {
+      showEdges = !showEdges;
+      edgeLines.visible = showEdges;
+      btnEdges.classList.toggle('active', showEdges);
+      btnEdges.textContent = `Facet Edges: ${showEdges ? 'On' : 'Off'}`;
+    });
+
+    btnRotate.addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      btnRotate.classList.toggle('active', autoRotate);
+      btnRotate.textContent = `Auto-Rotate: ${autoRotate ? 'On' : 'Off'}`;
+    });
+
+    btnReset.addEventListener('click', () => {
+      beamState.colorHex = '#ff3b5c';
+      beamState.intensity = 1.0;
+      beamState.pitchDeg = 14.0;
+      beamState.yawDeg = 0.0;
+
+      beamColorInput.value = '#ff3b5c';
+      beamIntSlider.value = '1.00';
+      beamPitchSlider.value = '14.0';
+      beamYawSlider.value = '0.0';
+      opSlider.value = '0.44';
+      iorSlider.value = '2.417';
+      envSlider.value = '0.95';
+
+      beamIntVal.textContent = '1.00';
+      beamPitchVal.textContent = '+14.0°';
+      beamYawVal.textContent = '+0.0°';
+      opVal.textContent = '0.44';
+      iorVal.textContent = '2.417';
+      envVal.textContent = '0.95';
+
+      diamondMaterial.opacity = 0.44;
+      diamondMaterial.ior = 2.417;
+      diamondMaterial.needsUpdate = true;
+
+      const nextEnv = createStudioEnvironment(0.95);
+      scene.environment = nextEnv;
+      if (envTexture && envTexture.dispose) envTexture.dispose();
+      envTexture = nextEnv;
+
+      diamondGroup.rotation.set(0, 0, 0);
+      camera.position.set(0.4, 1.55, 3.6);
+      controls.target.set(0, -0.1, 0);
+      controls.update();
+
+      syncSourcePosition(-1.85, 0.85);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    updateBeamAndRayTrace();
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+
+      if (autoRotate) {
+        diamondGroup.rotation.y += delta * 0.42;
+        updateBeamAndRayTrace();
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

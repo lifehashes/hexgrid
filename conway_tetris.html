@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CONWAY GLYPH // 3D TETRIS DUEL ARENA</title>
+<style>
+  :root {
+    --bg: #050807;
+    --panel: rgba(8, 13, 11, 0.88);
+    --border: rgba(57, 255, 20, 0.28);
+    --border-bright: rgba(57, 255, 20, 0.72);
+    --green: #39ff14;
+    --text: #d8e6dc;
+    --dim: #7c9183;
+    --danger: #ff4d4d;
+    --gold: #ffd43b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Consolas', 'Fira Code', 'JetBrains Mono', monospace;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+
+  /* Top Telemetry Bar */
+  .hud-top {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+  }
+
+  .title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .title-main {
+    font-size: 0.86rem;
+    font-weight: bold;
+    letter-spacing: 1.6px;
+    color: var(--green);
+  }
+
+  .title-sub {
+    font-size: 0.65rem;
+    letter-spacing: 0.9px;
+    color: var(--dim);
+  }
+
+  .scoreboard {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .contender-stat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.45);
+    min-width: 195px;
+  }
+
+  .contender-stat.winner {
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(255, 212, 59, 0.25);
+  }
+
+  .color-chip {
+    width: 14px;
+    height: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
+  }
+
+  .stat-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+  }
+
+  .stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.68rem;
+    letter-spacing: 0.8px;
+  }
+
+  .status-pill {
+    font-size: 0.56rem;
+    padding: 1px 4px;
+    border: 1px solid var(--border);
+    color: var(--green);
+  }
+
+  .status-pill.halted {
+    border-color: rgba(255, 212, 59, 0.5);
+    color: var(--gold);
+  }
+
+  .stat-count {
+    font-size: 1.05rem;
+    font-weight: bold;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-meta {
+    font-size: 0.58rem;
+    color: var(--dim);
+  }
+
+  .center-verdict {
+    text-align: center;
+    min-width: 170px;
+  }
+
+  .gen-counter {
+    font-size: 0.82rem;
+    font-weight: bold;
+    color: var(--green);
+    letter-spacing: 1px;
+  }
+
+  .verdict-banner {
+    font-size: 0.66rem;
+    letter-spacing: 0.9px;
+    color: var(--dim);
+    margin-top: 2px;
+  }
+
+  .verdict-banner.final {
+    color: var(--gold);
+    font-weight: bold;
+  }
+
+  /* Left Control Drawer */
+  .hud-left {
+    position: fixed;
+    top: 84px;
+    left: 12px;
+    width: 320px;
+    max-height: calc(100vh - 156px);
+    overflow-y: auto;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    transition: transform 0.22s ease;
+  }
+
+  .hud-left.collapsed {
+    transform: translateX(-336px);
+  }
+
+  .drawer-toggle {
+    position: fixed;
+    top: 84px;
+    left: 340px;
+    z-index: 11;
+    background: var(--panel);
+    color: var(--green);
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 0.68rem;
+    cursor: pointer;
+    transition: left 0.22s ease;
+  }
+
+  .hud-left.collapsed + .drawer-toggle {
+    left: 12px;
+  }
+
+  .section-label {
+    font-size: 0.66rem;
+    font-weight: bold;
+    letter-spacing: 1.1px;
+    color: var(--green);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .glyph-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .glyph-input-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.65rem;
+  }
+
+  .char-counter {
+    font-size: 0.6rem;
+    color: var(--dim);
+  }
+
+  .char-counter.valid { color: var(--green); }
+  .char-counter.invalid { color: var(--danger); }
+
+  textarea.bin-input {
+    width: 100%;
+    height: 58px;
+    resize: none;
+    background: rgba(0, 0, 0, 0.72);
+    color: #e8f5e8;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-family: inherit;
+    font-size: 0.62rem;
+    line-height: 1.25;
+    padding: 5px 6px;
+    letter-spacing: 0.4px;
+    word-break: break-all;
+    user-select: text;
+  }
+
+  textarea.bin-input:focus {
+    outline: none;
+    border-color: var(--green);
+  }
+
+  textarea.bin-input.error {
+    border-color: var(--danger);
+  }
+
+  .input-actions {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .color-picker-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.6rem;
+    color: var(--dim);
+    margin-left: auto;
+  }
+
+  input[type="color"] {
+    width: 22px;
+    height: 20px;
+    border: 1px solid rgba(255,255,255,0.25);
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .term-btn {
+    background: rgba(0, 0, 0, 0.7);
+    color: var(--green);
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 0.64rem;
+    padding: 4px 8px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .term-btn:hover:not(:disabled) {
+    background: rgba(57, 255, 20, 0.14);
+    border-color: var(--green);
+  }
+
+  .term-btn.active {
+    background: rgba(57, 255, 20, 0.22);
+    border-color: var(--green);
+    font-weight: bold;
+  }
+
+  .term-btn.primary {
+    background: rgba(57, 255, 20, 0.18);
+    border-color: var(--green);
+    font-weight: bold;
+    padding: 7px 10px;
+    font-size: 0.7rem;
+  }
+
+  .term-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .rule-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.66rem;
+  }
+
+  input[type="range"] {
+    accent-color: var(--green);
+    cursor: pointer;
+  }
+
+  .validation-msg {
+    font-size: 0.62rem;
+    color: var(--danger);
+    min-height: 14px;
+  }
+
+  .preview-pair {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 6px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .mini-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.58rem;
+    color: var(--dim);
+  }
+
+  .mini-preview canvas {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #020403;
+    image-rendering: pixelated;
+  }
+
+  /* Bottom Playback Dock */
+  .hud-bottom {
+    position: fixed;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+
+  .timeline-wrap {
+    flex: 1;
+    min-width: 140px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #scrubber {
+    flex: 1;
+  }
+
+  .telemetry-note {
+    font-size: 0.62rem;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<!-- Top HUD -->
+<div class="hud-top">
+  <div class="title-block">
+    <div class="title-main">[ CONWAY GLYPH // 3D TETRIS DUEL ]</div>
+    <div class="title-sub">16×16 B3/S23 CYCLE-HALTED STRATA · EXCLUSION PLACEMENT · TETRIS COLLAPSE</div>
+  </div>
+
+  <div class="scoreboard">
+    <div class="contender-stat" id="card-a">
+      <div class="color-chip" id="chip-a"></div>
+      <div class="stat-details">
+        <div class="stat-header">
+          <span>GLYPH A</span>
+          <span class="status-pill" id="status-a">READY</span>
+        </div>
+        <div class="stat-count" id="count-a">0</div>
+        <div class="stat-meta" id="meta-a">GEN 0 · CLEARS 0</div>
+      </div>
+    </div>
+
+    <div class="center-verdict">
+      <div class="gen-counter" id="iter-readout">ITERATION 0 / 0</div>
+      <div class="verdict-banner" id="verdict-banner">AWAITING SIMULATION</div>
+    </div>
+
+    <div class="contender-stat" id="card-b">
+      <div class="color-chip" id="chip-b"></div>
+      <div class="stat-details">
+        <div class="stat-header">
+          <span>GLYPH B</span>
+          <span class="status-pill" id="status-b">READY</span>
+        </div>
+        <div class="stat-count" id="count-b">0</div>
+        <div class="stat-meta" id="meta-b">GEN 0 · CLEARS 0</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Left Input & Rules Panel -->
+<div class="hud-left" id="hud-left">
+  <div class="section-label">
+    <span>CONTENDER INPUTS (256-BIT)</span>
+    <button class="term-btn" id="btn-random-pair" title="Generate two random 256-bit patterns">RND PAIR</button>
+  </div>
+
+  <div class="glyph-input-group">
+    <div class="glyph-input-header">
+      <strong style="color:#ffffff;">GLYPH A (0/1 × 256)</strong>
+      <span class="char-counter" id="len-a">256 / 256</span>
+    </div>
+    <textarea id="input-a" class="bin-input" spellcheck="false" maxlength="512"></textarea>
+    <div class="input-actions">
+      <button class="term-btn" id="btn-rand-a">RANDOM A</button>
+      <button class="term-btn" id="btn-clear-a">CLEAR</button>
+      <label class="color-picker-wrap">
+        <span>COLOR</span>
+        <input type="color" id="color-a" value="#00e5ff">
+      </label>
+    </div>
+  </div>
+
+  <div class="glyph-input-group">
+    <div class="glyph-input-header">
+      <strong style="color:#ffffff;">GLYPH B (0/1 × 256)</strong>
+      <span class="char-counter" id="len-b">256 / 256</span>
+    </div>
+    <textarea id="input-b" class="bin-input" spellcheck="false" maxlength="512"></textarea>
+    <div class="input-actions">
+      <button class="term-btn" id="btn-rand-b">RANDOM B</button>
+      <button class="term-btn" id="btn-clear-b">CLEAR</button>
+      <label class="color-picker-wrap">
+        <span>COLOR</span>
+        <input type="color" id="color-b" value="#ff4d6d">
+      </label>
+    </div>
+  </div>
+
+  <div class="preview-pair">
+    <div class="mini-preview">
+      <canvas id="preview-a" width="64" height="64"></canvas>
+      <span id="preview-label-a">A · GEN 0</span>
+    </div>
+    <div class="mini-preview">
+      <canvas id="preview-b" width="64" height="64"></canvas>
+      <span id="preview-label-b">B · GEN 0</span>
+    </div>
+  </div>
+
+  <div class="section-label">
+    <span>TETRIS COLLAPSE PARAMETER</span>
+  </div>
+
+  <div class="rule-box">
+    <div class="slider-row">
+      <span>THRESHOLD <strong>i</strong>:</span>
+      <strong id="tetris-val-label" style="color:var(--green);">4 CUBES</strong>
+    </div>
+    <input type="range" id="tetris-i" min="0" max="20" value="4">
+    <div style="font-size:0.58rem; color:var(--dim); line-height:1.35;">
+      0 = OFF. When one Glyph stacks <strong>i</strong> contiguous cubes at (x,y), they vanish and upper cubes drop down.
+    </div>
+  </div>
+
+  <div class="validation-msg" id="validation-msg"></div>
+
+  <button class="term-btn primary" id="btn-compile">COMPILE &amp; RUN DUEL</button>
+</div>
+<button class="drawer-toggle" id="btn-toggle-drawer" title="Toggle Inputs Panel">◀ HUD</button>
+
+<!-- Bottom Playback Bar -->
+<div class="hud-bottom">
+  <button class="term-btn" id="btn-play">PAUSE</button>
+  <button class="term-btn" id="btn-step-back">◀ STEP</button>
+  <button class="term-btn" id="btn-step-fwd">STEP ▶</button>
+  <button class="term-btn" id="btn-reset">RESET</button>
+
+  <div class="timeline-wrap">
+    <input type="range" id="scrubber" min="0" max="0" value="0">
+  </div>
+
+  <label class="telemetry-note">
+    SPEED:
+    <select id="speed-select" class="term-btn" style="padding:3px 5px;">
+      <option value="fancy">FANCY (DROP+BLINK)</option>
+      <option value="250">0.5× (4/s)</option>
+      <option value="110" selected>1.0× (9/s)</option>
+      <option value="45">2.5× (22/s)</option>
+      <option value="16">MAX (60/s)</option>
+    </select>
+  </label>
+
+  <button class="term-btn active" id="btn-autorotate" title="Toggle slow turntable rotation">AUTO-ROTATE</button>
+  <button class="term-btn" id="btn-fit-tower" title="Pull camera back to frame full vertical stack">FIT TOWER</button>
+  <button class="term-btn" id="btn-cam-reset" title="Reset camera to default view">CAM RESET</button>
+  <span class="telemetry-note">LMB ORBIT · RMB PAN · WHEEL ZOOM</span>
+</div>
+
+<!-- Three.js + OrbitControls via ES Module Import Map -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/**
+ * Derive intrinsic RGB hex color from SHA-256 hash of a 256-bit binary string
+ * (Characters 3..8 of the hex digest define #RRGGBB).
+ */
+async function deriveIntrinsicColor(binStr) {
+  const data = new TextEncoder().encode(binStr);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  const hex = Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return '#' + hex.substring(3, 9);
+}
+
+/**
+ * Pure B3/S23 Toroidal Step on 16x16 Uint8Array
+ */
+function stepToroidalLife(grid) {
+  const N = 16;
+  const next = new Uint8Array(256);
+  for (let y = 0; y < N; y++) {
+    const ym = (y + 15) & 15;
+    const yp = (y + 1) & 15;
+    for (let x = 0; x < N; x++) {
+      const xm = (x + 15) & 15;
+      const xp = (x + 1) & 15;
+      const neighbors =
+        grid[ym * N + xm] + grid[ym * N + x] + grid[ym * N + xp] +
+        grid[y  * N + xm] +                    grid[y  * N + xp] +
+        grid[yp * N + xm] + grid[yp * N + x] + grid[yp * N + xp];
+      const alive = grid[y * N + x];
+      next[y * N + x] = alive ? (neighbors === 2 || neighbors === 3 ? 1 : 0) : (neighbors === 3 ? 1 : 0);
+    }
+  }
+  return next;
+}
+
+function gridSignature(grid) {
+  let sig = '';
+  for (let w = 0; w < 8; w++) {
+    let word = 0;
+    const base = w * 32;
+    for (let b = 0; b < 32; b++) {
+      word = (word << 1) | grid[base + b];
+    }
+    sig += (word >>> 0).toString(16).padStart(8, '0');
+  }
+  return sig;
+}
+
+function parseBinary256(raw) {
+  const cleaned = String(raw || '').replace(/\s+/g, '');
+  if (cleaned.length !== 256 || !/^[01]{256}$/.test(cleaned)) {
+    return null;
+  }
+  const arr = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) {
+    arr[i] = cleaned.charCodeAt(i) === 49 ? 1 : 0;
+  }
+  return arr;
+}
+
+function generateRandomBinary256(density = 0.34) {
+  let out = '';
+  for (let i = 0; i < 256; i++) {
+    out += Math.random() < density ? '1' : '0';
+  }
+  return out;
+}
+
+/**
+ * Precomputes the complete duel history with cycle-halting, Tetris collapse rule,
+ * per-frame live 16x16 grid snapshots, and Fancy-mode pre-collapse / newly-placed metadata.
+ */
+async function simulateDuel(seedA, seedB, tetrisThreshold, onProgress = null) {
+  let gridA = seedA.slice();
+  let gridB = seedB.slice();
+
+  const seenA = new Set([gridSignature(gridA)]);
+  const seenB = new Set([gridSignature(gridB)]);
+
+  let haltedA = false;
+  let haltedB = false;
+  let genA = 0;
+  let genB = 0;
+  let clearsA = 0;
+  let clearsB = 0;
+  let hitCeiling = false;
+
+  // 256 columns; each column is an array of 'A' | 'B' from bottom upward
+  const columns = Array.from({ length: 256 }, () => []);
+
+  const applyTick = (activeA, activeB) => {
+    const collapsedCells = [];
+    // Snapshot of pre-collapse columns & newly placed cubes for Fancy mode drop/blink choreography
+    const preCollapseColumns = columns.map((c) => c.slice());
+    const placedCubes = []; // { idx, z, owner, part of clear? }
+    const blinkSegments = []; // { idx, startZ, endZ (exclusive), owner }
+
+    for (let idx = 0; idx < 256; idx++) {
+      const aLive = activeA ? gridA[idx] === 1 : false;
+      const bLive = activeB ? gridB[idx] === 1 : false;
+
+      let placedOwner = null;
+      if (aLive && !bLive) placedOwner = 'A';
+      else if (bLive && !aLive) placedOwner = 'B';
+
+      if (!placedOwner) continue;
+
+      const col = columns[idx];
+      const placedZ = col.length;
+      col.push(placedOwner);
+      preCollapseColumns[idx].push(placedOwner);
+
+      let clearedThisCell = false;
+
+      // Tetris Rule: contiguous run of `tetrisThreshold` cubes of same owner vanishes & drops upper cubes
+      if (tetrisThreshold > 0 && col.length >= tetrisThreshold) {
+        let run = 0;
+        for (let k = col.length - 1; k >= 0; k--) {
+          if (col[k] === placedOwner) run++;
+          else break;
+        }
+        if (run >= tetrisThreshold) {
+          const startZ = col.length - tetrisThreshold;
+          const endZ = col.length;
+          blinkSegments.push({ idx, startZ, endZ, owner: placedOwner });
+          col.splice(startZ, tetrisThreshold);
+          if (placedOwner === 'A') clearsA++;
+          else clearsB++;
+          collapsedCells.push({ idx, owner: placedOwner });
+          clearedThisCell = true;
+        }
+      }
+
+      placedCubes.push({
+        idx,
+        z: placedZ,
+        owner: placedOwner,
+        clearedOnThisTick: clearedThisCell
+      });
+    }
+
+    let countA = 0;
+    let countB = 0;
+    let maxHeight = 0;
+    let preCollapseMaxHeight = 0;
+    for (let idx = 0; idx < 256; idx++) {
+      const col = columns[idx];
+      const preCol = preCollapseColumns[idx];
+      if (col.length > maxHeight) maxHeight = col.length;
+      if (preCol.length > preCollapseMaxHeight) preCollapseMaxHeight = preCol.length;
+      for (let z = 0; z < col.length; z++) {
+        if (col[z] === 'A') countA++;
+        else countB++;
+      }
+    }
+
+    return {
+      columns: columns.map((c) => c.slice()),
+      preCollapseColumns,
+      placedCubes,
+      blinkSegments,
+      preCollapseMaxHeight,
+      gridA: gridA.slice(),
+      gridB: gridB.slice(),
+      countA,
+      countB,
+      maxHeight,
+      genA,
+      genB,
+      haltedA,
+      haltedB,
+      clearsA,
+      clearsB,
+      collapsedCells
+    };
+  };
+
+  const frames = [];
+  frames.push(applyTick(true, true));
+
+  const MAX_SAFETY_STEPS = 250000;
+  const CHUNK_SIZE = 2000;
+  let step = 0;
+
+  while ((!haltedA || !haltedB) && step < MAX_SAFETY_STEPS) {
+    step++;
+
+    if (!haltedA) {
+      const nextA = stepToroidalLife(gridA);
+      const sigA = gridSignature(nextA);
+      if (seenA.has(sigA)) {
+        haltedA = true;
+      } else {
+        seenA.add(sigA);
+        gridA = nextA;
+        genA++;
+      }
+    }
+
+    if (!haltedB) {
+      const nextB = stepToroidalLife(gridB);
+      const sigB = gridSignature(nextB);
+      if (seenB.has(sigB)) {
+        haltedB = true;
+      } else {
+        seenB.add(sigB);
+        gridB = nextB;
+        genB++;
+      }
+    }
+
+    if (haltedA && haltedB) {
+      const last = frames[frames.length - 1];
+      frames.push({
+        ...last,
+        columns: last.columns.map((c) => c.slice()),
+        preCollapseColumns: last.columns.map((c) => c.slice()),
+        placedCubes: [],
+        blinkSegments: [],
+        preCollapseMaxHeight: last.maxHeight,
+        gridA: last.gridA.slice(),
+        gridB: last.gridB.slice(),
+        haltedA: true,
+        haltedB: true,
+        collapsedCells: []
+      });
+      break;
+    }
+
+    frames.push(applyTick(!haltedA, !haltedB));
+
+    if (step % CHUNK_SIZE === 0) {
+      if (onProgress) onProgress(step, genA, genB);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+
+  if (step >= MAX_SAFETY_STEPS && (!haltedA || !haltedB)) {
+    hitCeiling = true;
+  }
+
+  return { frames, hitCeiling };
+}
+
+/**
+ * 3D Scene & Arena Renderer
+ */
+class GlyphArena3D {
+  constructor(container) {
+    this.container = container;
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x050807);
+    this.scene.fog = new THREE.FogExp2(0x050807, 0.0055);
+
+    this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 600);
+    this.defaultCamPos = new THREE.Vector3(19.5, 21.0, 22.5);
+    this.defaultTarget = new THREE.Vector3(0, 2.5, 0);
+    this.camera.position.copy(this.defaultCamPos);
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(this.renderer.domElement);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.target.copy(this.defaultTarget);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.07;
+    this.controls.minDistance = 4;
+    this.controls.maxDistance = 260;
+    this.controls.autoRotate = true;
+    this.controls.autoRotateSpeed = 0.45;
+
+    this.cubeGroup = new THREE.Group();
+    this.fancyGroup = new THREE.Group();
+    this.fxGroup = new THREE.Group();
+    this.scene.add(this.cubeGroup);
+    this.scene.add(this.fancyGroup);
+    this.scene.add(this.fxGroup);
+
+    this.colorA = new THREE.Color('#00e5ff');
+    this.colorB = new THREE.Color('#ff4d6d');
+
+    this.cubeGeo = new THREE.BoxGeometry(0.86, 0.86, 0.86);
+
+    this.matA = new THREE.MeshStandardMaterial({
+      color: this.colorA,
+      roughness: 0.34,
+      metalness: 0.18
+    });
+    this.matB = new THREE.MeshStandardMaterial({
+      color: this.colorB,
+      roughness: 0.34,
+      metalness: 0.18
+    });
+    this.blinkMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xffd43b,
+      emissiveIntensity: 1.2,
+      roughness: 0.2,
+      metalness: 0.1
+    });
+
+    this.pulseRings = [];
+    this.currentTowerHeight = 4;
+    this.fancyAnim = null;
+
+    this.setupLights();
+    this.buildBoardBase();
+
+    window.addEventListener('resize', () => this.onResize());
+  }
+
+  setupLights() {
+    const ambient = new THREE.AmbientLight(0xd9f2e6, 0.72);
+    this.scene.add(ambient);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(18, 34, 20);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 5;
+    keyLight.shadow.camera.far = 160;
+    const d = 16;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    this.scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x39ff14, 0.42);
+    rimLight.position.set(-20, 14, -18);
+    this.scene.add(rimLight);
+  }
+
+  buildBoardBase() {
+    const baseGeo = new THREE.BoxGeometry(16.8, 0.4, 16.8);
+    const baseMat = new THREE.MeshStandardMaterial({
+      color: 0x0a110e,
+      roughness: 0.75,
+      metalness: 0.25
+    });
+    const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+    baseMesh.position.set(0, -0.22, 0);
+    baseMesh.receiveShadow = true;
+    this.scene.add(baseMesh);
+
+    const gridHelper = new THREE.GridHelper(16, 16, 0x39ff14, 0x172920);
+    gridHelper.position.y = 0.005;
+    this.scene.add(gridHelper);
+
+    const borderPts = [
+      new THREE.Vector3(-8.15, 0.02, -8.15),
+      new THREE.Vector3( 8.15, 0.02, -8.15),
+      new THREE.Vector3( 8.15, 0.02,  8.15),
+      new THREE.Vector3(-8.15, 0.02,  8.15),
+      new THREE.Vector3(-8.15, 0.02, -8.15)
+    ];
+    const borderGeo = new THREE.BufferGeometry().setFromPoints(borderPts);
+    const borderLine = new THREE.Line(
+      borderGeo,
+      new THREE.LineBasicMaterial({ color: 0x39ff14, transparent: true, opacity: 0.55 })
+    );
+    this.scene.add(borderLine);
+  }
+
+  setAutoRotate(enabled) {
+    this.controls.autoRotate = Boolean(enabled);
+  }
+
+  setColors(hexA, hexB) {
+    this.colorA.set(hexA);
+    this.colorB.set(hexB);
+    this.matA.color.copy(this.colorA);
+    this.matB.color.copy(this.colorB);
+  }
+
+  resetCamera() {
+    this.camera.position.copy(this.defaultCamPos);
+    this.controls.target.copy(this.defaultTarget);
+    this.controls.update();
+  }
+
+  fitTowerToView(towerLevels = this.currentTowerHeight) {
+    const heightUnits = Math.max(2, towerLevels * 0.92);
+    const centerY = heightUnits * 0.45;
+    const span = Math.max(18, heightUnits * 1.15);
+    const fovRad = THREE.MathUtils.degToRad(this.camera.fov);
+    const dist = Math.min(
+      this.controls.maxDistance * 0.92,
+      Math.max(24, (span * 0.5) / Math.tan(fovRad * 0.5) * 1.25)
+    );
+
+    const dir = new THREE.Vector3(0.72, 0.52, 0.78).normalize();
+    this.controls.target.set(0, centerY, 0);
+    this.camera.position.copy(this.controls.target).addScaledVector(dir, dist);
+    this.controls.update();
+  }
+
+  spawnCollapsePulse(xIdx, yIdx, heightZ, owner) {
+    const worldX = xIdx - 7.5;
+    const worldZ = yIdx - 7.5;
+    const ringGeo = new THREE.RingGeometry(0.25, 0.52, 24);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: owner === 'A' ? this.colorA : this.colorB,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9
+    });
+    const mesh = new THREE.Mesh(ringGeo, ringMat);
+    mesh.position.set(worldX, Math.max(0.08, heightZ * 0.92), worldZ);
+    this.fxGroup.add(mesh);
+    this.pulseRings.push({ mesh, age: 0, maxAge: 0.45 });
+  }
+
+  clearFancyGroup() {
+    while (this.fancyGroup.children.length > 0) {
+      const child = this.fancyGroup.children[0];
+      this.fancyGroup.remove(child);
+      if (child.geometry && child.geometry !== this.cubeGeo) {
+        child.geometry.dispose();
+      }
+    }
+    this.fancyAnim = null;
+  }
+
+  /**
+   * Starts a Fancy-mode step animation:
+   * 1) Newly placed cubes fall from above the highest column down to their pre-collapse slot.
+   * 2) Any Tetris-triggered segment blinks before vanishing and settling into the final frame.
+   */
+  startFancyStep(prevFrame, targetFrame, onComplete) {
+    this.clearFancyGroup();
+    this.cubeGroup.visible = false;
+    this.fancyGroup.visible = true;
+
+    const baseCols = prevFrame ? prevFrame.columns : Array.from({ length: 256 }, () => []);
+    const preCols = targetFrame.preCollapseColumns || targetFrame.columns;
+    const placedSet = new Set(
+      (targetFrame.placedCubes || []).map((p) => `${p.idx}:${p.z}`)
+    );
+
+    const staticA = [];
+    const staticB = [];
+    const fallingCubes = [];
+    const blinkCubes = [];
+
+    const spawnTopY =
+      0.46 + (Math.max(this.currentTowerHeight, targetFrame.preCollapseMaxHeight || 0) + 4.5) * 0.92;
+
+    const blinkMap = new Map(); // `${idx}:${z}` -> segment
+    for (const seg of targetFrame.blinkSegments || []) {
+      for (let z = seg.startZ; z < seg.endZ; z++) {
+        blinkMap.set(`${seg.idx}:${z}`, seg);
+      }
+    }
+
+    const dummy = new THREE.Object3D();
+
+    for (let idx = 0; idx < 256; idx++) {
+      const col = preCols[idx] || [];
+      const gx = idx & 15;
+      const gy = idx >> 4;
+      const wx = gx - 7.5;
+      const wz = gy - 7.5;
+
+      for (let z = 0; z < col.length; z++) {
+        const owner = col[z];
+        const key = `${idx}:${z}`;
+        const targetY = 0.46 + z * 0.92;
+        const isPlaced = placedSet.has(key);
+        const blinkSeg = blinkMap.get(key);
+
+        if (blinkSeg) {
+          const mesh = new THREE.Mesh(this.cubeGeo, owner === 'A' ? this.matA : this.matB);
+          const startY = isPlaced ? spawnTopY + (z - (baseCols[idx]?.length || 0)) * 0.95 : targetY;
+          mesh.position.set(wx, startY, wz);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          this.fancyGroup.add(mesh);
+          blinkCubes.push({
+            mesh,
+            owner,
+            startY,
+            targetY,
+            isFalling: isPlaced,
+            segment: blinkSeg
+          });
+        } else if (isPlaced) {
+          const mesh = new THREE.Mesh(this.cubeGeo, owner === 'A' ? this.matA : this.matB);
+          const fallOffset = Math.max(0, z - (baseCols[idx]?.length || 0)) * 0.95;
+          mesh.position.set(wx, spawnTopY + fallOffset, wz);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          this.fancyGroup.add(mesh);
+          fallingCubes.push({
+            mesh,
+            owner,
+            startY: spawnTopY + fallOffset,
+            targetY
+          });
+        } else {
+          dummy.position.set(wx, targetY, wz);
+          dummy.updateMatrix();
+          if (owner === 'A') staticA.push(dummy.matrix.clone());
+          else staticB.push(dummy.matrix.clone());
+        }
+      }
+    }
+
+    if (staticA.length > 0) {
+      const instA = new THREE.InstancedMesh(this.cubeGeo, this.matA, staticA.length);
+      instA.castShadow = true;
+      instA.receiveShadow = true;
+      staticA.forEach((mat, i) => instA.setMatrixAt(i, mat));
+      instA.instanceMatrix.needsUpdate = true;
+      this.fancyGroup.add(instA);
+    }
+
+    if (staticB.length > 0) {
+      const instB = new THREE.InstancedMesh(this.cubeGeo, this.matB, staticB.length);
+      instB.castShadow = true;
+      instB.receiveShadow = true;
+      staticB.forEach((mat, i) => instB.setMatrixAt(i, mat));
+      instB.instanceMatrix.needsUpdate = true;
+      this.fancyGroup.add(instB);
+    }
+
+    const hasBlinks = blinkCubes.length > 0;
+    const dropDuration = 0.34;
+    const blinkDuration = hasBlinks ? 0.36 : 0.0;
+
+    this.fancyAnim = {
+      elapsed: 0,
+      dropDuration,
+      blinkDuration,
+      totalDuration: dropDuration + blinkDuration,
+      fallingCubes,
+      blinkCubes,
+      targetFrame,
+      onComplete
+    };
+  }
+
+  renderFrame(frame, triggerFx = false) {
+    this.clearFancyGroup();
+    this.fancyGroup.visible = false;
+    this.cubeGroup.visible = true;
+
+    while (this.cubeGroup.children.length > 0) {
+      this.cubeGroup.remove(this.cubeGroup.children[0]);
+    }
+
+    if (!frame) return;
+
+    this.currentTowerHeight = frame.maxHeight || 1;
+
+    const transformsA = [];
+    const transformsB = [];
+    const dummy = new THREE.Object3D();
+
+    for (let idx = 0; idx < 256; idx++) {
+      const col = frame.columns[idx];
+      if (!col || col.length === 0) continue;
+
+      const gx = idx & 15;
+      const gy = idx >> 4;
+      const wx = gx - 7.5;
+      const wz = gy - 7.5;
+
+      for (let z = 0; z < col.length; z++) {
+        dummy.position.set(wx, 0.46 + z * 0.92, wz);
+        dummy.updateMatrix();
+        if (col[z] === 'A') {
+          transformsA.push(dummy.matrix.clone());
+        } else {
+          transformsB.push(dummy.matrix.clone());
+        }
+      }
+    }
+
+    if (transformsA.length > 0) {
+      const instA = new THREE.InstancedMesh(this.cubeGeo, this.matA, transformsA.length);
+      instA.castShadow = true;
+      instA.receiveShadow = true;
+      transformsA.forEach((mat, i) => instA.setMatrixAt(i, mat));
+      instA.instanceMatrix.needsUpdate = true;
+      this.cubeGroup.add(instA);
+    }
+
+    if (transformsB.length > 0) {
+      const instB = new THREE.InstancedMesh(this.cubeGeo, this.matB, transformsB.length);
+      instB.castShadow = true;
+      instB.receiveShadow = true;
+      transformsB.forEach((mat, i) => instB.setMatrixAt(i, mat));
+      instB.instanceMatrix.needsUpdate = true;
+      this.cubeGroup.add(instB);
+    }
+
+    if (triggerFx && frame.collapsedCells && frame.collapsedCells.length > 0) {
+      for (const ev of frame.collapsedCells) {
+        const gx = ev.idx & 15;
+        const gy = ev.idx >> 4;
+        const h = frame.columns[ev.idx].length;
+        this.spawnCollapsePulse(gx, gy, h, ev.owner);
+      }
+    }
+  }
+
+  update(dt) {
+    this.controls.update();
+
+    if (this.fancyAnim) {
+      const anim = this.fancyAnim;
+      anim.elapsed += dt;
+      const dropT = Math.min(1, anim.elapsed / anim.dropDuration);
+      const easedDrop = 1 - Math.pow(1 - dropT, 2.4);
+
+      for (const f of anim.fallingCubes) {
+        f.mesh.position.y = THREE.MathUtils.lerp(f.startY, f.targetY, easedDrop);
+      }
+
+      if (anim.blinkDuration > 0) {
+        const blinkElapsed = Math.max(0, anim.elapsed - anim.dropDuration);
+        const blinkPhase = Math.min(1, blinkElapsed / anim.blinkDuration);
+        // Blink briskly (~4 cycles) before vanishing
+        const flashOn = Math.floor(blinkPhase * 8) % 2 === 0;
+
+        for (const b of anim.blinkCubes) {
+          if (b.isFalling) {
+            b.mesh.position.y = THREE.MathUtils.lerp(b.startY, b.targetY, easedDrop);
+          }
+          if (blinkElapsed > 0) {
+            b.mesh.visible = true;
+            b.mesh.material = flashOn
+              ? this.blinkMat
+              : (b.owner === 'A' ? this.matA : this.matB);
+            const pulseScale = flashOn ? 1.07 : 0.94;
+            b.mesh.scale.setScalar(pulseScale);
+          }
+        }
+      }
+
+      if (anim.elapsed >= anim.totalDuration) {
+        const doneFrame = anim.targetFrame;
+        const cb = anim.onComplete;
+        this.renderFrame(doneFrame, true);
+        if (cb) cb();
+      }
+    }
+
+    for (let i = this.pulseRings.length - 1; i >= 0; i--) {
+      const p = this.pulseRings[i];
+      p.age += dt;
+      const t = p.age / p.maxAge;
+      if (t >= 1) {
+        this.fxGroup.remove(p.mesh);
+        p.mesh.geometry.dispose();
+        p.mesh.material.dispose();
+        this.pulseRings.splice(i, 1);
+      } else {
+        const scale = 1 + t * 2.2;
+        p.mesh.scale.set(scale, 1, scale);
+        p.mesh.material.opacity = 0.9 * (1 - t);
+      }
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  onResize() {
+    this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+}
+
+/**
+ * UI & Playback Controller
+ */
+const arena = new GlyphArena3D(document.getElementById('canvas-container'));
+
+const inputA = document.getElementById('input-a');
+const inputB = document.getElementById('input-b');
+const lenA = document.getElementById('len-a');
+const lenB = document.getElementById('len-b');
+const colorAInput = document.getElementById('color-a');
+const colorBInput = document.getElementById('color-b');
+const previewA = document.getElementById('preview-a').getContext('2d');
+const previewB = document.getElementById('preview-b').getContext('2d');
+const previewLabelA = document.getElementById('preview-label-a');
+const previewLabelB = document.getElementById('preview-label-b');
+const tetrisSlider = document.getElementById('tetris-i');
+const tetrisLabel = document.getElementById('tetris-val-label');
+const validationMsg = document.getElementById('validation-msg');
+
+const scrubber = document.getElementById('scrubber');
+const btnPlay = document.getElementById('btn-play');
+const btnStepBack = document.getElementById('btn-step-back');
+const btnStepFwd = document.getElementById('btn-step-fwd');
+const btnReset = document.getElementById('btn-reset');
+const btnCompile = document.getElementById('btn-compile');
+const btnAutoRotate = document.getElementById('btn-autorotate');
+const btnFitTower = document.getElementById('btn-fit-tower');
+const speedSelect = document.getElementById('speed-select');
+
+let frames = [];
+let currentIdx = 0;
+let isPlaying = true;
+let isAdvancingFancy = false;
+let stepAccumulator = 0;
+let isCompiling = false;
+let compileToken = 0;
+let colorManuallyOverriddenA = false;
+let colorManuallyOverriddenB = false;
+
+function isFancyMode() {
+  return speedSelect.value === 'fancy';
+}
+
+function drawGridPreview(ctx, grid, hexColor) {
+  ctx.fillStyle = '#020403';
+  ctx.fillRect(0, 0, 64, 64);
+  if (!grid) return;
+  ctx.fillStyle = hexColor;
+  for (let i = 0; i < 256; i++) {
+    if (grid[i]) {
+      const x = (i & 15) * 4;
+      const y = (i >> 4) * 4;
+      ctx.fillRect(x, y, 3.5, 3.5);
+    }
+  }
+}
+
+function updateLivePreviews(frame) {
+  const parsedA = parseBinary256(inputA.value);
+  const parsedB = parseBinary256(inputB.value);
+
+  const gridA = frame && frame.gridA ? frame.gridA : parsedA;
+  const gridB = frame && frame.gridB ? frame.gridB : parsedB;
+
+  drawGridPreview(previewA, gridA, colorAInput.value);
+  drawGridPreview(previewB, gridB, colorBInput.value);
+
+  if (frame) {
+    previewLabelA.textContent = frame.haltedA ? `A · HALT (${frame.genA})` : `A · GEN ${frame.genA}`;
+    previewLabelB.textContent = frame.haltedB ? `B · HALT (${frame.genB})` : `B · GEN ${frame.genB}`;
+  } else {
+    previewLabelA.textContent = 'A · GEN 0';
+    previewLabelB.textContent = 'B · GEN 0';
+  }
+}
+
+async function validateAndPreviewInputs(autoDeriveColors = true) {
+  const rawA = inputA.value.replace(/\s+/g, '');
+  const rawB = inputB.value.replace(/\s+/g, '');
+
+  lenA.textContent = `${rawA.length} / 256`;
+  lenB.textContent = `${rawB.length} / 256`;
+
+  const gridA = parseBinary256(rawA);
+  const gridB = parseBinary256(rawB);
+
+  lenA.className = 'char-counter ' + (gridA ? 'valid' : 'invalid');
+  lenB.className = 'char-counter ' + (gridB ? 'valid' : 'invalid');
+  inputA.classList.toggle('error', !gridA);
+  inputB.classList.toggle('error', !gridB);
+
+  if (gridA && autoDeriveColors && !colorManuallyOverriddenA) {
+    colorAInput.value = await deriveIntrinsicColor(rawA);
+  }
+  if (gridB && autoDeriveColors && !colorManuallyOverriddenB) {
+    colorBInput.value = await deriveIntrinsicColor(rawB);
+  }
+
+  document.getElementById('chip-a').style.backgroundColor = colorAInput.value;
+  document.getElementById('chip-b').style.backgroundColor = colorBInput.value;
+  arena.setColors(colorAInput.value, colorBInput.value);
+
+  const activeFrame = frames.length > 0 ? frames[currentIdx] : null;
+  updateLivePreviews(activeFrame);
+
+  if (!gridA || !gridB) {
+    validationMsg.textContent = 'Both inputs must contain strictly 256 characters of 0 and 1.';
+    return null;
+  }
+
+  validationMsg.textContent = '';
+  return { gridA, gridB };
+}
+
+function updateHUD(frame, idx) {
+  const maxIdx = Math.max(0, frames.length - 1);
+  scrubber.max = maxIdx;
+  scrubber.value = idx;
+
+  document.getElementById('iter-readout').textContent = `ITERATION ${idx} / ${maxIdx}`;
+
+  if (!frame) return;
+
+  document.getElementById('count-a').textContent = frame.countA;
+  document.getElementById('count-b').textContent = frame.countB;
+  document.getElementById('meta-a').textContent = `GEN ${frame.genA} · CLEARS ${frame.clearsA}`;
+  document.getElementById('meta-b').textContent = `GEN ${frame.genB} · CLEARS ${frame.clearsB}`;
+
+  const pillA = document.getElementById('status-a');
+  const pillB = document.getElementById('status-b');
+  pillA.textContent = frame.haltedA ? 'HALTED' : 'EVOLVING';
+  pillB.textContent = frame.haltedB ? 'HALTED' : 'EVOLVING';
+  pillA.classList.toggle('halted', frame.haltedA);
+  pillB.classList.toggle('halted', frame.haltedB);
+
+  updateLivePreviews(frame);
+
+  const cardA = document.getElementById('card-a');
+  const cardB = document.getElementById('card-b');
+  const verdictEl = document.getElementById('verdict-banner');
+  const bothHalted = frame.haltedA && frame.haltedB;
+
+  cardA.classList.remove('winner');
+  cardB.classList.remove('winner');
+
+  if (bothHalted) {
+    verdictEl.classList.add('final');
+    if (frame.countA > frame.countB) {
+      verdictEl.textContent = `★ GLYPH A WINS (${frame.countA} : ${frame.countB}) ★`;
+      cardA.classList.add('winner');
+    } else if (frame.countB > frame.countA) {
+      verdictEl.textContent = `★ GLYPH B WINS (${frame.countB} : ${frame.countA}) ★`;
+      cardB.classList.add('winner');
+    } else {
+      verdictEl.textContent = `★ DRAW (${frame.countA} : ${frame.countB}) ★`;
+    }
+  } else {
+    verdictEl.classList.remove('final');
+    const lead = frame.countA === frame.countB
+      ? 'TIED'
+      : frame.countA > frame.countB
+        ? `A +${frame.countA - frame.countB}`
+        : `B +${frame.countB - frame.countA}`;
+    verdictEl.textContent = isFancyMode()
+      ? `FANCY · ${lead}`
+      : `IN PROGRESS · ${lead}`;
+  }
+}
+
+function goToFrame(idx, triggerFx = false, animatedFancy = false) {
+  if (!frames.length) return;
+  const clamped = Math.max(0, Math.min(idx, frames.length - 1));
+  const prevFrame = clamped > 0 ? frames[clamped - 1] : null;
+  currentIdx = clamped;
+  const frame = frames[currentIdx];
+
+  if (animatedFancy && isFancyMode() && clamped > 0) {
+    isAdvancingFancy = true;
+    arena.startFancyStep(prevFrame, frame, () => {
+      isAdvancingFancy = false;
+      updateHUD(frame, currentIdx);
+    });
+  } else {
+    isAdvancingFancy = false;
+    arena.renderFrame(frame, triggerFx);
+    updateHUD(frame, currentIdx);
+  }
+}
+
+async function compileAndRun() {
+  const parsed = await validateAndPreviewInputs(true);
+  if (!parsed) return;
+
+  const token = ++compileToken;
+  isCompiling = true;
+  isPlaying = false;
+  isAdvancingFancy = false;
+  btnPlay.textContent = 'PLAY';
+  btnCompile.disabled = true;
+
+  const verdictEl = document.getElementById('verdict-banner');
+  verdictEl.classList.remove('final');
+  verdictEl.textContent = 'SIMULATING TRAJECTORIES...';
+
+  const threshold = parseInt(tetrisSlider.value, 10);
+  const result = await simulateDuel(parsed.gridA, parsed.gridB, threshold, (steps, gA, gB) => {
+    if (token !== compileToken) return;
+    verdictEl.textContent = `SIMULATING · STEP ${steps} (A:${gA} / B:${gB})`;
+  });
+
+  if (token !== compileToken) return;
+
+  isCompiling = false;
+  btnCompile.disabled = false;
+  frames = result.frames;
+  currentIdx = 0;
+  stepAccumulator = 0;
+  isPlaying = true;
+  btnPlay.textContent = 'PAUSE';
+  goToFrame(0, false, false);
+
+  if (result.hitCeiling) {
+    validationMsg.textContent = 'Reached 250,000-step safety limit before both Glyphs halted.';
+  }
+}
+
+// Event Listeners
+inputA.addEventListener('input', () => {
+  colorManuallyOverriddenA = false;
+  validateAndPreviewInputs(true);
+});
+
+inputB.addEventListener('input', () => {
+  colorManuallyOverriddenB = false;
+  validateAndPreviewInputs(true);
+});
+
+colorAInput.addEventListener('input', () => {
+  colorManuallyOverriddenA = true;
+  validateAndPreviewInputs(false);
+  goToFrame(currentIdx, false, false);
+});
+
+colorBInput.addEventListener('input', () => {
+  colorManuallyOverriddenB = true;
+  validateAndPreviewInputs(false);
+  goToFrame(currentIdx, false, false);
+});
+
+tetrisSlider.addEventListener('input', () => {
+  const v = parseInt(tetrisSlider.value, 10);
+  tetrisLabel.textContent = v === 0 ? 'OFF (0)' : `${v} CUBES`;
+});
+
+tetrisSlider.addEventListener('change', () => {
+  compileAndRun();
+});
+
+speedSelect.addEventListener('change', () => {
+  stepAccumulator = 0;
+  if (!isFancyMode() && isAdvancingFancy) {
+    isAdvancingFancy = false;
+    goToFrame(currentIdx, false, false);
+  }
+});
+
+document.getElementById('btn-rand-a').addEventListener('click', () => {
+  colorManuallyOverriddenA = false;
+  inputA.value = generateRandomBinary256(0.32 + Math.random() * 0.14);
+  compileAndRun();
+});
+
+document.getElementById('btn-rand-b').addEventListener('click', () => {
+  colorManuallyOverriddenB = false;
+  inputB.value = generateRandomBinary256(0.32 + Math.random() * 0.14);
+  compileAndRun();
+});
+
+document.getElementById('btn-random-pair').addEventListener('click', () => {
+  colorManuallyOverriddenA = false;
+  colorManuallyOverriddenB = false;
+  inputA.value = generateRandomBinary256(0.35);
+  inputB.value = generateRandomBinary256(0.35);
+  compileAndRun();
+});
+
+document.getElementById('btn-clear-a').addEventListener('click', () => {
+  inputA.value = '';
+  validateAndPreviewInputs(false);
+});
+
+document.getElementById('btn-clear-b').addEventListener('click', () => {
+  inputB.value = '';
+  validateAndPreviewInputs(false);
+});
+
+btnCompile.addEventListener('click', () => compileAndRun());
+
+btnPlay.addEventListener('click', () => {
+  if (isCompiling || !frames.length) return;
+  if (currentIdx >= frames.length - 1) {
+    currentIdx = 0;
+  }
+  isPlaying = !isPlaying;
+  btnPlay.textContent = isPlaying ? 'PAUSE' : 'PLAY';
+});
+
+btnStepBack.addEventListener('click', () => {
+  if (isCompiling) return;
+  isPlaying = false;
+  btnPlay.textContent = 'PLAY';
+  goToFrame(currentIdx - 1, false, false);
+});
+
+btnStepFwd.addEventListener('click', () => {
+  if (isCompiling) return;
+  isPlaying = false;
+  btnPlay.textContent = 'PLAY';
+  goToFrame(currentIdx + 1, true, isFancyMode());
+});
+
+btnReset.addEventListener('click', () => {
+  if (isCompiling) return;
+  isPlaying = false;
+  btnPlay.textContent = 'PLAY';
+  goToFrame(0, false, false);
+});
+
+scrubber.addEventListener('input', () => {
+  if (isCompiling) return;
+  isPlaying = false;
+  btnPlay.textContent = 'PLAY';
+  goToFrame(parseInt(scrubber.value, 10), false, false);
+});
+
+btnAutoRotate.addEventListener('click', () => {
+  const nextState = !arena.controls.autoRotate;
+  arena.setAutoRotate(nextState);
+  btnAutoRotate.classList.toggle('active', nextState);
+});
+
+btnFitTower.addEventListener('click', () => {
+  arena.fitTowerToView();
+});
+
+document.getElementById('btn-cam-reset').addEventListener('click', () => {
+  arena.resetCamera();
+});
+
+const hudLeft = document.getElementById('hud-left');
+const toggleBtn = document.getElementById('btn-toggle-drawer');
+toggleBtn.addEventListener('click', () => {
+  hudLeft.classList.toggle('collapsed');
+  toggleBtn.textContent = hudLeft.classList.contains('collapsed') ? 'HUD ▶' : '◀ HUD';
+});
+
+// Initialize with two interesting pre-seeded 256-bit patterns
+inputA.value = generateRandomBinary256(0.36);
+inputB.value = generateRandomBinary256(0.36);
+compileAndRun();
+
+// Main Animation Loop
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.1, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (!isCompiling && isPlaying && frames.length > 0 && !isAdvancingFancy) {
+    if (isFancyMode()) {
+      stepAccumulator += dt;
+      // Slower pacing in Fancy mode so drops and blink-telegraphs read clearly
+      const fancyStepInterval = 0.74;
+      if (stepAccumulator >= fancyStepInterval) {
+        stepAccumulator = 0;
+        if (currentIdx < frames.length - 1) {
+          goToFrame(currentIdx + 1, true, true);
+        } else {
+          isPlaying = false;
+          btnPlay.textContent = 'PLAY';
+        }
+      }
+    } else {
+      const intervalSec = parseInt(speedSelect.value, 10) / 1000;
+      stepAccumulator += dt;
+      while (stepAccumulator >= intervalSec && isPlaying) {
+        stepAccumulator -= intervalSec;
+        if (currentIdx < frames.length - 1) {
+          goToFrame(currentIdx + 1, true, false);
+        } else {
+          isPlaying = false;
+          btnPlay.textContent = 'PLAY';
+        }
+      }
+    }
+  }
+
+  arena.update(dt);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
