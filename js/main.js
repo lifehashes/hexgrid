@@ -240,6 +240,18 @@ async function syncHexStateFromBackend(utcDateStr) {
       world.latestResolvedMinute = data.latest_resolved_minute;
     }
 
+    world.activePlayerSummary = Array.isArray(data.player_summary)
+      ? data.player_summary
+      : [];
+
+    updateFactionScoreTally();
+    pointer.hoveredHex = screenToHex(world, camera, pointer.mouseScreenX, pointer.mouseScreenY);
+    ui.updateTooltip();
+
+    if (world.activeOverlay === 'CNT' || world.activeOverlay === 'PLY') {
+      ui.renderOverlayPanel();
+    }
+
     updateFactionScoreTally();
     pointer.hoveredHex = screenToHex(world, camera, pointer.mouseScreenX, pointer.mouseScreenY);
     ui.updateTooltip();

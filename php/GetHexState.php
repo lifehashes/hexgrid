@@ -85,6 +85,39 @@ try {
     $hexStmt->execute([':seed_date_utc' => $seedDateUtc]);
     $hexes = $hexStmt->fetchAll();
 
+    $playerStatsStmt = $pdo->prepare(
+        "SELECT
+            b.player_key,
+            UPPER(b.faction_code) AS faction_code,
+            COUNT(DISTINCT b.minute_of_day) AS bid_count,
+            COALESCE(h.won_count, 0) AS won_count,
+            COALESCE(h.soi_count, 0) AS soi_count
+         FROM hxgrd_bids b
+         LEFT JOIN (
+             SELECT
+                 owner_player_key,
+                 UPPER(owner_faction) AS owner_faction,
+                 COALESCE(SUM(CASE WHEN claim_type = 'DIRECT' THEN 1 ELSE 0 END), 0) AS won_count,
+                 COALESCE(SUM(CASE WHEN claim_type = 'SOI' THEN 1 ELSE 0 END), 0) AS soi_count
+             FROM hxgrd_hex_state
+             WHERE seed_date_utc = :seed_date_utc_hex
+               AND owner_player_key IS NOT NULL
+               AND owner_player_key <> ''
+             GROUP BY owner_player_key, UPPER(owner_faction)
+         ) h
+           ON h.owner_player_key = b.player_key
+          AND h.owner_faction = UPPER(b.faction_code)
+         WHERE b.seed_date_utc = :seed_date_utc_bids
+           AND b.player_key IS NOT NULL
+           AND b.player_key <> ''
+         GROUP BY b.player_key, UPPER(b.faction_code), h.won_count, h.soi_count"
+    );
+    $playerStatsStmt->execute([
+        ':seed_date_utc_bids' => $seedDateUtc,
+        ':seed_date_utc_hex'  => $seedDateUtc,
+    ]);
+    $playerSummary = $playerStatsStmt->fetchAll();
+
     $latestStmt = $pdo->prepare(
         "SELECT minute_of_day, target_hex_index, winning_bid_id, winning_faction, winning_sgpi, resolved_at_utc
          FROM hxgrd_minute_contention
@@ -99,6 +132,7 @@ try {
         'ok' => true,
         'seed_date_utc' => $seedDateUtc,
         'hexes' => $hexes,
+        'player_summary' => $playerSummary,
         'latest_resolved_minute' => $latestResolved,
     ], JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {

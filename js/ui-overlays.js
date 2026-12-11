@@ -71,6 +71,12 @@ export function createUiController({ world, pointer, eonController, getCurrentTi
       return;
     }
 
+    if (world.activeOverlay === 'PLY') {
+      overlayPanelTitleEl.textContent = 'PLAYER ACTIVITY // PLY';
+      overlayPanelBodyEl.innerHTML = renderPlayerSummaryHtml();
+      return;
+    }
+
     if (world.activeOverlay === 'USR') {
       overlayPanelTitleEl.textContent = 'OPERATOR SESSION // USR';
       const auth = window.__HXGRD_AUTH__ || {
@@ -127,6 +133,85 @@ export function createUiController({ world, pointer, eonController, getCurrentTi
     } else {
       overlayPanelBodyEl.innerHTML = `<div class="overlay-note">${stubDescriptions[world.activeOverlay] || 'Overlay module pending.'}</div>`;
     }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function renderPlayerSummaryHtml() {
+      const rows = Array.isArray(world.activePlayerSummary) ? world.activePlayerSummary : [];
+      const buckets = {
+        RED: [],
+        CYAN: [],
+        NEUTRAL: []
+      };
+
+      for (const row of rows) {
+        const faction = String(row.faction_code || 'NEUTRAL').toUpperCase();
+        const targetBucket = buckets[faction] || buckets.NEUTRAL;
+        targetBucket.push({
+          playerKey: String(row.player_key || 'UNKNOWN'),
+          bidCount: Number(row.bid_count) || 0,
+          wonCount: Number(row.won_count) || 0,
+          soiCount: Number(row.soi_count) || 0
+        });
+      }
+
+      const sortPlayers = (a, b) =>
+        b.soiCount - a.soiCount ||
+        b.wonCount - a.wonCount ||
+        b.bidCount - a.bidCount ||
+        a.playerKey.localeCompare(b.playerKey);
+
+      const sections = [
+        { key: 'RED', label: 'RED FACTION', color: 'var(--red)' },
+        { key: 'CYAN', label: 'CYAN FACTION', color: 'var(--cyan, #22d3ee)' },
+        { key: 'NEUTRAL', label: 'NEUTRAL', color: 'var(--text-dim, #94a3b8)' }
+      ];
+
+      const utcLabel = escapeHtml(
+        (world.activeSeedState && world.activeSeedState.seed_date_utc) || world.activeUtcDate || 'UTC'
+      );
+
+      const sectionsHtml = sections.map(({ key, label, color }) => {
+        const list = [...buckets[key]].sort(sortPlayers);
+        if (list.length === 0) {
+          return `
+            <div class="hud-section-header" style="margin-top: 8px;">
+              <span class="hud-section-label" style="color: ${color};">${label} (0)</span>
+            </div>
+            <div class="overlay-note" style="margin-top: 2px;">No recorded player activity for ${utcLabel}.</div>
+          `;
+        }
+
+        const itemsHtml = list.map(p => `
+          <div class="overlay-kv" style="gap: 8px;">
+            <span class="overlay-k" style="color: ${color}; font-weight: 600;">${escapeHtml(p.playerKey)}</span>
+            <span class="overlay-v">B:${p.bidCount} &bull; W:${p.wonCount} &bull; SOI:${p.soiCount}</span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="hud-section-header" style="margin-top: 8px;">
+            <span class="hud-section-label" style="color: ${color};">${label} (${list.length})</span>
+          </div>
+          <div>${itemsHtml}</div>
+        `;
+      }).join('');
+
+      return `
+        <div class="overlay-kv"><span class="overlay-k">UTC DATE</span><span class="overlay-v gold">${utcLabel}</span></div>
+        <div class="overlay-note" style="margin-top: 2px;">Metrics: <strong>B</strong> = Bid Hexes, <strong>W</strong> = Won Hexes, <strong>SOI</strong> = SOI Hexes.</div>
+        ${sectionsHtml}
+      `;
+    }
+
   }
 
   function renderSeedTelemetryHtml() {

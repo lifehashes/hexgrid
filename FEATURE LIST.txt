@@ -1,0 +1,17 @@
+11:14 04.12.2026
+DEPLOYMENTS HEUTE
+
+
+	:: Tooltipp zeigt alle Bids für ein Hexagon an (und den Gewinner)
+	:: Zeige "zukünftige"/"vergangene" Hexagons an (mit Farbgradient um die Zeit in die Zukunft/Vergangenheit anzuzeigen)
+	:: Pool-Elemente beim Draufklicken im Explorer durchlaufen lassen
+	:: If no Nexus of a faction is declared CENTRAL (*), assign the earliest founded Nexus
+
+	: New Info Overlay: Log of the last 10 changes to the map ("user x won bid for hex #y")
+
+	:: BUGFIX: Direct Hexes cannot be overwritten (especially not by SOI)!
+
+__ DONE 
+	
+	:: SCORE einführen, der Direkte und SOI Hexagons pro Fraktion zählt
+	: New Info Overlay: Track individual players and their Nexus / SOI scores, grouped by Factions
