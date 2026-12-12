@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/php/hxgrd_auth.php';
 
-$auth = hxgrd_get_auth_state('hexgrid.php');
+$auth = hxgrd_get_auth_state('index.php');
 if ($auth['authenticated']) {
     hxgrd_log_visit_if_authenticated($pdo, 'CHRONOHEX');
 }

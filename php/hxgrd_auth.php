@@ -7,7 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
 $dbConfPath = __DIR__ . '/../../../priv/db_conf_laniakea.php';
 require_once $dbConfPath;
 
-function hxgrd_sanitize_return_path(?string $candidate, string $fallback = '../hexgrid.php'): string {
+function hxgrd_sanitize_return_path(?string $candidate, string $fallback = '../index.php'): string {
     if (!$candidate) {
         return $fallback;
     }
@@ -24,7 +24,7 @@ function hxgrd_sanitize_return_path(?string $candidate, string $fallback = '../h
         return $fallback;
     }
 
-    // If a bare relative page name (e.g. "hexgrid.php") is passed for a redirect issued from /php/,
+    // If a bare relative page name (e.g. "index.php") is passed for a redirect issued from /php/,
     // step up one directory unless it already starts with "/", ".", or "php/".
     if (
         !str_starts_with($path, '/') &&
@@ -37,13 +37,12 @@ function hxgrd_sanitize_return_path(?string $candidate, string $fallback = '../h
     return $path;
 }
 
-function hxgrd_login_page_url(string $returnTarget = 'hexgrid_wired.php'): string {
-    $safeReturn = hxgrd_sanitize_return_path($returnTarget, 'hexgrid_wired.php');
-    // Adjust if index.php is at a different relative depth from ChronoHex's root
-    return 'index.php?return=' . rawurlencode($safeReturn);
+function hxgrd_login_page_url(string $returnTarget = 'index.php'): string {
+    $safeReturn = hxgrd_sanitize_return_path($returnTarget, 'index.php');
+    return 'login.php?return=' . rawurlencode($safeReturn);
 }
 
-function hxgrd_get_auth_state(string $defaultReturn = 'hexgrid_wired.php'): array {
+function hxgrd_get_auth_state(string $defaultReturn = 'index.php'): array {
     $authenticated = !empty($_SESSION['user_id']) && !empty($_SESSION['username']);
     $returnTarget = hxgrd_sanitize_return_path($_GET['return'] ?? null, $defaultReturn);
 
@@ -107,7 +106,7 @@ function hxgrd_log_visit_if_authenticated(PDO $pdo, string $siteToken = 'CHRONOH
     }
 }
 
-function hxgrd_handle_login_post(PDO $pdo, string $fallbackRedirect = '../hexgrid.php', string $loginRedirect = '../index.php'): void {
+function hxgrd_handle_login_post(PDO $pdo, string $fallbackRedirect = '../index.php', string $loginRedirect = '../login.php'): void {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         header('Location: ' . $loginRedirect);
         exit;
@@ -171,7 +170,7 @@ function hxgrd_handle_login_post(PDO $pdo, string $fallbackRedirect = '../hexgri
     }
 }
 
-function hxgrd_handle_logout(string $redirectTo = '../hexgrid.php'): void {
+function hxgrd_handle_logout(string $redirectTo = '../index.php'): void {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
@@ -199,7 +198,7 @@ function hxgrd_handle_logout(string $redirectTo = '../hexgrid.php'): void {
 // If this file is invoked directly as a POST endpoint (e.g. form action="php/hxgrd_auth.php")
 if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
     if (($_GET['action'] ?? $_POST['action'] ?? '') === 'logout') {
-        hxgrd_handle_logout('../hexgrid.php');
+        hxgrd_handle_logout('../index.php');
     }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         hxgrd_handle_login_post($pdo);
