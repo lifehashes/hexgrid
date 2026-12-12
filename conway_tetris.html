@@ -205,6 +205,82 @@
     left: 12px;
   }
 
+  /* Bottom-Right Score Trajectory Graph Drawer */
+  .graph-panel {
+    position: fixed;
+    bottom: 58px;
+    right: 12px;
+    width: 320px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px 11px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    transition: transform 0.22s ease, opacity 0.22s ease;
+  }
+
+  .graph-panel.collapsed {
+    transform: translateX(336px);
+    pointer-events: none;
+  }
+
+  .graph-toggle {
+    position: fixed;
+    bottom: 58px;
+    right: 340px;
+    z-index: 11;
+    background: var(--panel);
+    color: var(--green);
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 0.68rem;
+    cursor: pointer;
+    transition: right 0.22s ease;
+  }
+
+  .graph-panel.collapsed + .graph-toggle {
+    right: 12px;
+  }
+
+  .graph-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.62rem;
+    letter-spacing: 0.9px;
+    color: var(--green);
+  }
+
+  .graph-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.58rem;
+    color: var(--text);
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    vertical-align: middle;
+  }
+
+  #score-graph {
+    width: 100%;
+    height: 132px;
+    display: block;
+    background: rgba(2, 5, 4, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    cursor: crosshair;
+  }
+
   .section-label {
     font-size: 0.66rem;
     font-weight: bold;
@@ -340,6 +416,23 @@
     font-size: 0.66rem;
   }
 
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.64rem;
+    cursor: pointer;
+    padding-top: 2px;
+  }
+
+  .toggle-row input[type="checkbox"] {
+    accent-color: var(--green);
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+  }
+
   input[type="range"] {
     accent-color: var(--green);
     cursor: pointer;
@@ -419,7 +512,7 @@
 <div class="hud-top">
   <div class="title-block">
     <div class="title-main">[ CONWAY GLYPH // 3D TETRIS DUEL ]</div>
-    <div class="title-sub">16×16 B3/S23 CYCLE-HALTED STRATA · EXCLUSION PLACEMENT · TETRIS COLLAPSE</div>
+    <div class="title-sub">16×16 B3/S23 CYCLE-HALTED STRATA · 1..i HALT TRANSFER · TETRIS COLLAPSE</div>
   </div>
 
   <div class="scoreboard">
@@ -505,7 +598,7 @@
   </div>
 
   <div class="section-label">
-    <span>TETRIS COLLAPSE PARAMETER</span>
+    <span>TETRIS &amp; EROSION RULES</span>
   </div>
 
   <div class="rule-box">
@@ -514,8 +607,12 @@
       <strong id="tetris-val-label" style="color:var(--green);">4 CUBES</strong>
     </div>
     <input type="range" id="tetris-i" min="0" max="20" value="4">
+    <label class="toggle-row" for="erosion-enabled">
+      <span>EROSION RULE (1..<strong>i</strong> BOTTOM-<strong>i</strong>)</span>
+      <input type="checkbox" id="erosion-enabled" checked>
+    </label>
     <div style="font-size:0.58rem; color:var(--dim); line-height:1.35;">
-      0 = OFF. When one Glyph stacks <strong>i</strong> contiguous cubes at (x,y), they vanish and upper cubes drop down.
+      0 = OFF. When a Glyph stacks <strong>i</strong> contiguous cubes at (x,y), they vanish and upper cubes drop. When Erosion is ON and one Glyph is halted while the other runs, 1 to <strong>i</strong> random running-Glyph cubes in the bottom <strong>i</strong> layers (highlighted in magenta) transfer to the halted Glyph with Tetris cascade re-evaluation.
     </div>
   </div>
 
@@ -524,6 +621,20 @@
   <button class="term-btn primary" id="btn-compile">COMPILE &amp; RUN DUEL</button>
 </div>
 <button class="drawer-toggle" id="btn-toggle-drawer" title="Toggle Inputs Panel">◀ HUD</button>
+
+<!-- Bottom-Right Score Trajectory Graph -->
+<div class="graph-panel" id="graph-panel">
+  <div class="graph-header">
+    <span>SCORE TRAJECTORY</span>
+    <div class="graph-legend">
+      <span><i class="legend-dot" id="legend-dot-a"></i>A</span>
+      <span><i class="legend-dot" id="legend-dot-b"></i>B</span>
+      <span id="graph-peak" style="color:var(--dim);">MAX 0</span>
+    </div>
+  </div>
+  <canvas id="score-graph" width="296" height="132" title="Click or drag on graph to scrub iterations"></canvas>
+</div>
+<button class="graph-toggle" id="btn-toggle-graph" title="Toggle Score Trajectory Graph">GRAPH ▶</button>
 
 <!-- Bottom Playback Bar -->
 <div class="hud-bottom">
@@ -637,10 +748,57 @@ function generateRandomBinary256(density = 0.34) {
 }
 
 /**
- * Precomputes the complete duel history with cycle-halting, Tetris collapse rule,
- * per-frame live 16x16 grid snapshots, and Fancy-mode pre-collapse / newly-placed metadata.
+ * Checks and resolves Tetris collapses across a column, supporting cascading
+ * drops when a lower segment of threshold `i` is removed.
  */
-async function simulateDuel(seedA, seedB, tetrisThreshold, onProgress = null) {
+function resolveColumnTetris(col, threshold, blinkSegments, collapsedCells, clearsCounter) {
+  if (!threshold || threshold <= 0 || col.length < threshold) return false;
+
+  let anyCleared = false;
+  let cascaded = true;
+  let guard = 0;
+
+  while (cascaded && guard < 128) {
+    cascaded = false;
+    guard++;
+
+    let start = col.length - 1;
+    while (start >= threshold - 1) {
+      const owner = col[start];
+      let runStart = start;
+      while (runStart - 1 >= 0 && col[runStart - 1] === owner) {
+        runStart--;
+      }
+      const runLen = start - runStart + 1;
+      if (runLen >= threshold) {
+        const clearStart = runStart;
+        const clearEnd = clearStart + threshold;
+        blinkSegments.push({
+          idx: -1,
+          startZ: clearStart,
+          endZ: clearEnd,
+          owner
+        });
+        col.splice(clearStart, threshold);
+        clearsCounter[owner] = (clearsCounter[owner] || 0) + 1;
+        collapsedCells.push({ idx: -1, owner });
+        anyCleared = true;
+        cascaded = true;
+        break;
+      }
+      start = runStart - 1;
+    }
+  }
+
+  return anyCleared;
+}
+
+/**
+ * Precomputes the complete duel history with cycle-halting, optional symmetric
+ * mismatch rule where the still-running Glyph transfers 1..i random own-cubes
+ * from its bottom-i layers to the halted Glyph with Tetris cascade re-evaluation.
+ */
+async function simulateDuel(seedA, seedB, tetrisThreshold, erosionEnabled, onProgress = null) {
   let gridA = seedA.slice();
   let gridB = seedB.slice();
 
@@ -655,16 +813,17 @@ async function simulateDuel(seedA, seedB, tetrisThreshold, onProgress = null) {
   let clearsB = 0;
   let hitCeiling = false;
 
-  // 256 columns; each column is an array of 'A' | 'B' from bottom upward
   const columns = Array.from({ length: 256 }, () => []);
 
-  const applyTick = (activeA, activeB) => {
+  const applyTick = (activeA, activeB, transferSpec = null) => {
     const collapsedCells = [];
-    // Snapshot of pre-collapse columns & newly placed cubes for Fancy mode drop/blink choreography
     const preCollapseColumns = columns.map((c) => c.slice());
-    const placedCubes = []; // { idx, z, owner, part of clear? }
-    const blinkSegments = []; // { idx, startZ, endZ (exclusive), owner }
+    const placedCubes = [];
+    const erodedCubes = [];
+    const blinkSegments = [];
+    const clearsDelta = { A: 0, B: 0 };
 
+    // 1) Normal B3/S23 placement + Tetris check for active Glyphs
     for (let idx = 0; idx < 256; idx++) {
       const aLive = activeA ? gridA[idx] === 1 : false;
       const bLive = activeB ? gridB[idx] === 1 : false;
@@ -680,26 +839,17 @@ async function simulateDuel(seedA, seedB, tetrisThreshold, onProgress = null) {
       col.push(placedOwner);
       preCollapseColumns[idx].push(placedOwner);
 
-      let clearedThisCell = false;
-
-      // Tetris Rule: contiguous run of `tetrisThreshold` cubes of same owner vanishes & drops upper cubes
-      if (tetrisThreshold > 0 && col.length >= tetrisThreshold) {
-        let run = 0;
-        for (let k = col.length - 1; k >= 0; k--) {
-          if (col[k] === placedOwner) run++;
-          else break;
-        }
-        if (run >= tetrisThreshold) {
-          const startZ = col.length - tetrisThreshold;
-          const endZ = col.length;
-          blinkSegments.push({ idx, startZ, endZ, owner: placedOwner });
-          col.splice(startZ, tetrisThreshold);
-          if (placedOwner === 'A') clearsA++;
-          else clearsB++;
-          collapsedCells.push({ idx, owner: placedOwner });
-          clearedThisCell = true;
-        }
-      }
+      const segStartIndex = blinkSegments.length;
+      const colStartIndex = collapsedCells.length;
+      const clearedThisCell = resolveColumnTetris(
+        col,
+        tetrisThreshold,
+        blinkSegments,
+        collapsedCells,
+        clearsDelta
+      );
+      for (let s = segStartIndex; s < blinkSegments.length; s++) blinkSegments[s].idx = idx;
+      for (let c = colStartIndex; c < collapsedCells.length; c++) collapsedCells[c].idx = idx;
 
       placedCubes.push({
         idx,
@@ -708,6 +858,81 @@ async function simulateDuel(seedA, seedB, tetrisThreshold, onProgress = null) {
         clearedOnThisTick: clearedThisCell
       });
     }
+
+    // 2) Mismatch transfer rule (1..i cubes): when one Glyph is halted and the
+    // other is still running, the running Glyph (`donor`) randomly donates
+    // 1..maxTransfer own-cubes from within the bottom `i` layers (or any layer if
+    // i === 0) to the halted Glyph (`recipient`), re-evaluating Tetris cascades
+    // on both affected stacks after each transferred cube.
+    if (erosionEnabled && transferSpec) {
+      const { donor, recipient } = transferSpec;
+      const maxTransfer = tetrisThreshold > 1 ? tetrisThreshold - 1 : 1;
+      const transferCount = 1 + Math.floor(Math.random() * maxTransfer);
+      const layerLimit = tetrisThreshold > 0 ? tetrisThreshold : Infinity;
+
+      for (let t = 0; t < transferCount; t++) {
+        const candidates = [];
+        for (let idx = 0; idx < 256; idx++) {
+          const col = columns[idx];
+          const maxZ = Math.min(col.length, layerLimit);
+          for (let z = 0; z < maxZ; z++) {
+            if (col[z] === donor) {
+              candidates.push({ idx, z });
+            }
+          }
+        }
+
+        if (candidates.length === 0) break;
+
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        erodedCubes.push({ idx: pick.idx, z: pick.z, owner: donor, to: recipient });
+
+        // Remove donated cube from donor column and re-check Tetris cascades
+        const donorCol = columns[pick.idx];
+        donorCol.splice(pick.z, 1);
+
+        const dSegStart = blinkSegments.length;
+        const dColStart = collapsedCells.length;
+        resolveColumnTetris(
+          donorCol,
+          tetrisThreshold,
+          blinkSegments,
+          collapsedCells,
+          clearsDelta
+        );
+        for (let s = dSegStart; s < blinkSegments.length; s++) blinkSegments[s].idx = pick.idx;
+        for (let c = dColStart; c < collapsedCells.length; c++) collapsedCells[c].idx = pick.idx;
+
+        // Place transferred cube onto recipient stack at pick.idx and re-check Tetris
+        const recipientCol = columns[pick.idx];
+        const recvZ = recipientCol.length;
+        recipientCol.push(recipient);
+        if (preCollapseColumns[pick.idx]) {
+          preCollapseColumns[pick.idx].push(recipient);
+        }
+        placedCubes.push({
+          idx: pick.idx,
+          z: recvZ,
+          owner: recipient,
+          clearedOnThisTick: false
+        });
+
+        const rSegStart = blinkSegments.length;
+        const rColStart = collapsedCells.length;
+        resolveColumnTetris(
+          recipientCol,
+          tetrisThreshold,
+          blinkSegments,
+          collapsedCells,
+          clearsDelta
+        );
+        for (let s = rSegStart; s < blinkSegments.length; s++) blinkSegments[s].idx = pick.idx;
+        for (let c = rColStart; c < collapsedCells.length; c++) collapsedCells[c].idx = pick.idx;
+      }
+    }
+
+    clearsA += clearsDelta.A;
+    clearsB += clearsDelta.B;
 
     let countA = 0;
     let countB = 0;
@@ -728,6 +953,7 @@ async function simulateDuel(seedA, seedB, tetrisThreshold, onProgress = null) {
       columns: columns.map((c) => c.slice()),
       preCollapseColumns,
       placedCubes,
+      erodedCubes,
       blinkSegments,
       preCollapseMaxHeight,
       gridA: gridA.slice(),
@@ -746,7 +972,7 @@ async function simulateDuel(seedA, seedB, tetrisThreshold, onProgress = null) {
   };
 
   const frames = [];
-  frames.push(applyTick(true, true));
+  frames.push(applyTick(true, true, null));
 
   const MAX_SAFETY_STEPS = 250000;
   const CHUNK_SIZE = 2000;
@@ -786,6 +1012,7 @@ async function simulateDuel(seedA, seedB, tetrisThreshold, onProgress = null) {
         columns: last.columns.map((c) => c.slice()),
         preCollapseColumns: last.columns.map((c) => c.slice()),
         placedCubes: [],
+        erodedCubes: [],
         blinkSegments: [],
         preCollapseMaxHeight: last.maxHeight,
         gridA: last.gridA.slice(),
@@ -797,7 +1024,13 @@ async function simulateDuel(seedA, seedB, tetrisThreshold, onProgress = null) {
       break;
     }
 
-    frames.push(applyTick(!haltedA, !haltedB));
+    // When A is halted and B is still running, B donates 1..i cubes to A;
+    // when B is halted and A is still running, A donates 1..i cubes to B.
+    const transferSpec = haltedA && !haltedB
+      ? { donor: 'B', recipient: 'A' }
+      : (haltedB && !haltedA ? { donor: 'A', recipient: 'B' } : null);
+
+    frames.push(applyTick(!haltedA, !haltedB, transferSpec));
 
     if (step % CHUNK_SIZE === 0) {
       if (onProgress) onProgress(step, genA, genB);
@@ -868,9 +1101,16 @@ class GlyphArena3D {
     this.blinkMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: 0xffd43b,
-      emissiveIntensity: 1.2,
+      emissiveIntensity: 1.25,
       roughness: 0.2,
       metalness: 0.1
+    });
+    this.erodeMat = new THREE.MeshStandardMaterial({
+      color: 0xff4dff,
+      emissive: 0xff00aa,
+      emissiveIntensity: 1.45,
+      roughness: 0.2,
+      metalness: 0.15
     });
 
     this.pulseRings = [];
@@ -969,13 +1209,13 @@ class GlyphArena3D {
     this.controls.update();
   }
 
-  spawnCollapsePulse(xIdx, yIdx, heightZ, owner) {
+  spawnCollapsePulse(xIdx, yIdx, heightZ, color) {
     const worldX = xIdx - 7.5;
     const worldZ = yIdx - 7.5;
     const ringGeo = new THREE.RingGeometry(0.25, 0.52, 24);
     ringGeo.rotateX(-Math.PI / 2);
     const ringMat = new THREE.MeshBasicMaterial({
-      color: owner === 'A' ? this.colorA : this.colorB,
+      color,
       side: THREE.DoubleSide,
       transparent: true,
       opacity: 0.9
@@ -997,11 +1237,6 @@ class GlyphArena3D {
     this.fancyAnim = null;
   }
 
-  /**
-   * Starts a Fancy-mode step animation:
-   * 1) Newly placed cubes fall from above the highest column down to their pre-collapse slot.
-   * 2) Any Tetris-triggered segment blinks before vanishing and settling into the final frame.
-   */
   startFancyStep(prevFrame, targetFrame, onComplete) {
     this.clearFancyGroup();
     this.cubeGroup.visible = false;
@@ -1012,16 +1247,20 @@ class GlyphArena3D {
     const placedSet = new Set(
       (targetFrame.placedCubes || []).map((p) => `${p.idx}:${p.z}`)
     );
+    const erodedSet = new Set(
+      (targetFrame.erodedCubes || []).map((e) => `${e.idx}:${e.z}`)
+    );
 
     const staticA = [];
     const staticB = [];
     const fallingCubes = [];
     const blinkCubes = [];
+    const highlightErodedCubes = [];
 
     const spawnTopY =
       0.46 + (Math.max(this.currentTowerHeight, targetFrame.preCollapseMaxHeight || 0) + 4.5) * 0.92;
 
-    const blinkMap = new Map(); // `${idx}:${z}` -> segment
+    const blinkMap = new Map();
     for (const seg of targetFrame.blinkSegments || []) {
       for (let z = seg.startZ; z < seg.endZ; z++) {
         blinkMap.set(`${seg.idx}:${z}`, seg);
@@ -1042,9 +1281,17 @@ class GlyphArena3D {
         const key = `${idx}:${z}`;
         const targetY = 0.46 + z * 0.92;
         const isPlaced = placedSet.has(key);
+        const isEroded = erodedSet.has(key);
         const blinkSeg = blinkMap.get(key);
 
-        if (blinkSeg) {
+        if (isEroded) {
+          const mesh = new THREE.Mesh(this.cubeGeo, this.erodeMat);
+          mesh.position.set(wx, targetY, wz);
+          mesh.scale.setScalar(1.12);
+          mesh.castShadow = true;
+          this.fancyGroup.add(mesh);
+          highlightErodedCubes.push({ mesh });
+        } else if (blinkSeg) {
           const mesh = new THREE.Mesh(this.cubeGeo, owner === 'A' ? this.matA : this.matB);
           const startY = isPlaced ? spawnTopY + (z - (baseCols[idx]?.length || 0)) * 0.95 : targetY;
           mesh.position.set(wx, startY, wz);
@@ -1100,8 +1347,9 @@ class GlyphArena3D {
     }
 
     const hasBlinks = blinkCubes.length > 0;
+    const hasEroded = highlightErodedCubes.length > 0;
     const dropDuration = 0.34;
-    const blinkDuration = hasBlinks ? 0.36 : 0.0;
+    const blinkDuration = (hasBlinks || hasEroded) ? 0.38 : 0.0;
 
     this.fancyAnim = {
       elapsed: 0,
@@ -1110,6 +1358,7 @@ class GlyphArena3D {
       totalDuration: dropDuration + blinkDuration,
       fallingCubes,
       blinkCubes,
+      highlightErodedCubes,
       targetFrame,
       onComplete
     };
@@ -1170,12 +1419,21 @@ class GlyphArena3D {
       this.cubeGroup.add(instB);
     }
 
-    if (triggerFx && frame.collapsedCells && frame.collapsedCells.length > 0) {
-      for (const ev of frame.collapsedCells) {
-        const gx = ev.idx & 15;
-        const gy = ev.idx >> 4;
-        const h = frame.columns[ev.idx].length;
-        this.spawnCollapsePulse(gx, gy, h, ev.owner);
+    if (triggerFx) {
+      if (frame.erodedCubes && frame.erodedCubes.length > 0) {
+        for (const er of frame.erodedCubes) {
+          const gx = er.idx & 15;
+          const gy = er.idx >> 4;
+          this.spawnCollapsePulse(gx, gy, er.z + 0.5, 0xff4dff);
+        }
+      }
+      if (frame.collapsedCells && frame.collapsedCells.length > 0) {
+        for (const ev of frame.collapsedCells) {
+          const gx = ev.idx & 15;
+          const gy = ev.idx >> 4;
+          const h = frame.columns[ev.idx].length;
+          this.spawnCollapsePulse(gx, gy, h, ev.owner === 'A' ? this.colorA : this.colorB);
+        }
       }
     }
   }
@@ -1196,8 +1454,13 @@ class GlyphArena3D {
       if (anim.blinkDuration > 0) {
         const blinkElapsed = Math.max(0, anim.elapsed - anim.dropDuration);
         const blinkPhase = Math.min(1, blinkElapsed / anim.blinkDuration);
-        // Blink briskly (~4 cycles) before vanishing
         const flashOn = Math.floor(blinkPhase * 8) % 2 === 0;
+
+        for (const e of anim.highlightErodedCubes || []) {
+          const pulse = 1.08 + Math.sin(blinkPhase * Math.PI * 6) * 0.12;
+          e.mesh.scale.setScalar(pulse);
+          e.mesh.visible = flashOn || blinkPhase < 0.75;
+        }
 
         for (const b of anim.blinkCubes) {
           if (b.isFalling) {
@@ -1265,7 +1528,14 @@ const previewLabelA = document.getElementById('preview-label-a');
 const previewLabelB = document.getElementById('preview-label-b');
 const tetrisSlider = document.getElementById('tetris-i');
 const tetrisLabel = document.getElementById('tetris-val-label');
+const erosionCheckbox = document.getElementById('erosion-enabled');
 const validationMsg = document.getElementById('validation-msg');
+
+const scoreGraphCanvas = document.getElementById('score-graph');
+const scoreGraphCtx = scoreGraphCanvas.getContext('2d');
+const graphPeakLabel = document.getElementById('graph-peak');
+const legendDotA = document.getElementById('legend-dot-a');
+const legendDotB = document.getElementById('legend-dot-b');
 
 const scrubber = document.getElementById('scrubber');
 const btnPlay = document.getElementById('btn-play');
@@ -1303,6 +1573,96 @@ function drawGridPreview(ctx, grid, hexColor) {
       ctx.fillRect(x, y, 3.5, 3.5);
     }
   }
+}
+
+function drawScoreGraph(activeIdx) {
+  const w = scoreGraphCanvas.width;
+  const h = scoreGraphCanvas.height;
+  const ctx = scoreGraphCtx;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#020504';
+  ctx.fillRect(0, 0, w, h);
+
+  const padL = 8;
+  const padR = 8;
+  const padT = 10;
+  const padB = 10;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  ctx.strokeStyle = 'rgba(57, 255, 20, 0.12)';
+  ctx.lineWidth = 1;
+  for (let g = 0; g <= 3; g++) {
+    const gy = padT + (plotH * g) / 3;
+    ctx.beginPath();
+    ctx.moveTo(padL, gy);
+    ctx.lineTo(w - padR, gy);
+    ctx.stroke();
+  }
+
+  if (!frames.length) {
+    graphPeakLabel.textContent = 'MAX 0';
+    return;
+  }
+
+  const clampedIdx = Math.max(0, Math.min(activeIdx, frames.length - 1));
+
+  let peakSoFar = 1;
+  for (let i = 0; i <= clampedIdx; i++) {
+    if (frames[i].countA > peakSoFar) peakSoFar = frames[i].countA;
+    if (frames[i].countB > peakSoFar) peakSoFar = frames[i].countB;
+  }
+  graphPeakLabel.textContent = `PEAK ${peakSoFar}`;
+
+  const totalSteps = Math.max(1, frames.length - 1);
+  const stride = Math.max(1, Math.floor((clampedIdx + 1) / plotW));
+
+  const xFor = (i) => padL + (i / totalSteps) * plotW;
+  const yFor = (val) => padT + plotH - (val / peakSoFar) * plotH;
+
+  const drawRevealedSeries = (key, color) => {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.98;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i <= clampedIdx; i += stride) {
+      const px = xFor(i);
+      const py = yFor(frames[i][key]);
+      if (!started) {
+        ctx.moveTo(px, py);
+        started = true;
+      } else {
+        ctx.lineTo(px, py);
+      }
+    }
+    ctx.lineTo(xFor(clampedIdx), yFor(frames[clampedIdx][key]));
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  drawRevealedSeries('countA', colorAInput.value);
+  drawRevealedSeries('countB', colorBInput.value);
+
+  const cx = xFor(clampedIdx);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx, padT);
+  ctx.lineTo(cx, h - padB);
+  ctx.stroke();
+
+  const curFrame = frames[clampedIdx];
+  const drawDot = (val, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(cx, yFor(val), 3, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  drawDot(curFrame.countA, colorAInput.value);
+  drawDot(curFrame.countB, colorBInput.value);
 }
 
 function updateLivePreviews(frame) {
@@ -1348,10 +1708,13 @@ async function validateAndPreviewInputs(autoDeriveColors = true) {
 
   document.getElementById('chip-a').style.backgroundColor = colorAInput.value;
   document.getElementById('chip-b').style.backgroundColor = colorBInput.value;
+  legendDotA.style.backgroundColor = colorAInput.value;
+  legendDotB.style.backgroundColor = colorBInput.value;
   arena.setColors(colorAInput.value, colorBInput.value);
 
   const activeFrame = frames.length > 0 ? frames[currentIdx] : null;
   updateLivePreviews(activeFrame);
+  drawScoreGraph(currentIdx);
 
   if (!gridA || !gridB) {
     validationMsg.textContent = 'Both inputs must contain strictly 256 characters of 0 and 1.';
@@ -1368,6 +1731,7 @@ function updateHUD(frame, idx) {
   scrubber.value = idx;
 
   document.getElementById('iter-readout').textContent = `ITERATION ${idx} / ${maxIdx}`;
+  drawScoreGraph(idx);
 
   if (!frame) return;
 
@@ -1411,9 +1775,12 @@ function updateHUD(frame, idx) {
       : frame.countA > frame.countB
         ? `A +${frame.countA - frame.countB}`
         : `B +${frame.countB - frame.countA}`;
+    const erodeTag = frame.erodedCubes && frame.erodedCubes.length > 0
+      ? ` · ${frame.erodedCubes[0].owner}→${frame.erodedCubes[0].to} ×${frame.erodedCubes.length}`
+      : '';
     verdictEl.textContent = isFancyMode()
-      ? `FANCY · ${lead}`
-      : `IN PROGRESS · ${lead}`;
+      ? `FANCY · ${lead}${erodeTag}`
+      : `IN PROGRESS · ${lead}${erodeTag}`;
   }
 }
 
@@ -1453,7 +1820,8 @@ async function compileAndRun() {
   verdictEl.textContent = 'SIMULATING TRAJECTORIES...';
 
   const threshold = parseInt(tetrisSlider.value, 10);
-  const result = await simulateDuel(parsed.gridA, parsed.gridB, threshold, (steps, gA, gB) => {
+  const erosionEnabled = Boolean(erosionCheckbox.checked);
+  const result = await simulateDuel(parsed.gridA, parsed.gridB, threshold, erosionEnabled, (steps, gA, gB) => {
     if (token !== compileToken) return;
     verdictEl.textContent = `SIMULATING · STEP ${steps} (A:${gA} / B:${gB})`;
   });
@@ -1503,6 +1871,10 @@ tetrisSlider.addEventListener('input', () => {
 });
 
 tetrisSlider.addEventListener('change', () => {
+  compileAndRun();
+});
+
+erosionCheckbox.addEventListener('change', () => {
   compileAndRun();
 });
 
@@ -1583,6 +1955,31 @@ scrubber.addEventListener('input', () => {
   goToFrame(parseInt(scrubber.value, 10), false, false);
 });
 
+let isDraggingGraph = false;
+function scrubFromGraphEvent(e) {
+  if (isCompiling || !frames.length) return;
+  const rect = scoreGraphCanvas.getBoundingClientRect();
+  const relX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const targetIdx = Math.round(relX * (frames.length - 1));
+  isPlaying = false;
+  btnPlay.textContent = 'PLAY';
+  goToFrame(targetIdx, false, false);
+}
+scoreGraphCanvas.addEventListener('pointerdown', (e) => {
+  isDraggingGraph = true;
+  scoreGraphCanvas.setPointerCapture(e.pointerId);
+  scrubFromGraphEvent(e);
+});
+scoreGraphCanvas.addEventListener('pointermove', (e) => {
+  if (isDraggingGraph) scrubFromGraphEvent(e);
+});
+scoreGraphCanvas.addEventListener('pointerup', (e) => {
+  if (isDraggingGraph) {
+    isDraggingGraph = false;
+    scoreGraphCanvas.releasePointerCapture(e.pointerId);
+  }
+});
+
 btnAutoRotate.addEventListener('click', () => {
   const nextState = !arena.controls.autoRotate;
   arena.setAutoRotate(nextState);
@@ -1604,6 +2001,13 @@ toggleBtn.addEventListener('click', () => {
   toggleBtn.textContent = hudLeft.classList.contains('collapsed') ? 'HUD ▶' : '◀ HUD';
 });
 
+const graphPanel = document.getElementById('graph-panel');
+const toggleGraphBtn = document.getElementById('btn-toggle-graph');
+toggleGraphBtn.addEventListener('click', () => {
+  graphPanel.classList.toggle('collapsed');
+  toggleGraphBtn.textContent = graphPanel.classList.contains('collapsed') ? '◀ GRAPH' : 'GRAPH ▶';
+});
+
 // Initialize with two interesting pre-seeded 256-bit patterns
 inputA.value = generateRandomBinary256(0.36);
 inputB.value = generateRandomBinary256(0.36);
@@ -1619,7 +2023,6 @@ function animate(now) {
   if (!isCompiling && isPlaying && frames.length > 0 && !isAdvancingFancy) {
     if (isFancyMode()) {
       stepAccumulator += dt;
-      // Slower pacing in Fancy mode so drops and blink-telegraphs read clearly
       const fancyStepInterval = 0.74;
       if (stepAccumulator >= fancyStepInterval) {
         stepAccumulator = 0;
